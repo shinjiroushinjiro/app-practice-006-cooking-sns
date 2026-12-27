@@ -1,11 +1,11 @@
-# （アプリ名）
+# 料理教室の会員限定 SNS（app-practice-006-cooking-sns）
 
-（何のアプリか。誰が何をできるか）。AI（Claude Code）と一緒に作る学習用の作品です。
+架空の料理教室の会員向けの SNS アプリ。AI（Claude Code）と一緒に作る学習用の作品です。
 
 **今の状態**: 要件定義の前です。
 
 ## クライアントとペルソナ（架空）
-（5〜10 行の要約）。詳しくは [クライアント情報](docs/client-brief.md)・[ペルソナ](docs/persona.md)。
+（要件定義で一緒に決めます）。詳しくは [クライアント情報](docs/client-brief.md)・[ペルソナ](docs/persona.md)。
 
 ## 要件定義
 （これから作ります）
