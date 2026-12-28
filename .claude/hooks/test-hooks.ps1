@@ -153,6 +153,37 @@ git -C $noRecord switch -q -c other origin/main
 Test-Hook $q $noRecord pass $create
 Test-Hook $q $noRecord block "$create --head feature/1-x"
 Test-Hook $q $noRecord block "$create --head=feature/1-x"
+# --repo・-R で別のリポジトリを指す時は対象外。このアプリを指す時と、読み取れない時は調べる
+$own = New-PrRepo 'pr-own' @('frontend/a.ts')
+git -C $own remote add origin https://github.com/kakuu/app.git
+Test-Hook $q $own pass "$create --repo kakuu/other"
+Test-Hook $q $own pass "$create --repo=kakuu/other"
+Test-Hook $q $own pass "$create -R kakuu/other"
+Test-Hook $q $own pass "$create -R=kakuu/other"
+Test-Hook $q $own pass "$create -Rkakuu/other"
+Test-Hook $q $own pass "$create --repo https://github.com/kakuu/other"
+Test-Hook $q $own pass "$create --repo kakuu/other --head feature/no-such-branch"
+Test-Hook $q $own block "$create --repo kakuu/app"
+Test-Hook $q $own block "$create -R Kakuu/App"
+Test-Hook $q $own block "$create --repo github.com/kakuu/app"
+Test-Hook $q $own block "$create --repo https://github.com/kakuu/app.git"
+Test-Hook $q $own block "$create --repo `$R"
+Test-Hook $q $own block 'gh pr create --title a --body "--repo=kakuu/other"'
+Test-Hook $q $own block 'gh pr create --title a --body "--repo kakuu/other の話"'
+# 値が空でも、次の指定を読み飛ばさない
+Test-Hook $q $own pass 'gh pr create --title a --body "" --repo kakuu/other'
+Test-Hook $q $noRecord block 'gh pr create --title a --body "" --head feature/1-x'
+Test-Hook $q $noRecord block "gh pr create --title '' --head feature/1-x --body b"
+Test-Hook $q $noRecord block 'gh pr create --title a --body b --repo "" --head feature/1-x'
+# 別の場所へ移っても、このアプリを指していれば調べる
+Test-Hook $q $own block "cd '$onBranch' && $create --repo kakuu/app"
+# 同じリポジトリの別の作業フォルダーにいる時は、そこの枝を調べる
+$tree = Join-Path $base 'pr-own-tree'
+git -C $own worktree add -q -b feature/2-y $tree origin/main
+Test-Hook $q $own pass "cd '$tree' && $create --repo kakuu/app"
+Test-Hook $q $tree block "cd '$own' && $create --repo kakuu/app"
+# このアプリの origin が分からない時は、調べる
+Test-Hook $q (New-PrRepo 'pr-no-origin' @('frontend/a.ts')) block "$create --repo kakuu/other"
 # 調べられない時（origin/main が無い）は止める。別のリポジトリは対象外
 Test-Hook $q $onBranch block $create
 Test-Hook $q $withRecord pass "cd '$onBranch' && $create"
