@@ -1,0 +1,16 @@
+# 手元で使うデータベース。ユーザー名とパスワードは .env に書く（見本は .env.example）
+services:
+  db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: hinata
+      POSTGRES_USER: ${DB_USER:?.env に DB_USER を書いてください}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?.env に DB_PASSWORD を書いてください}
+    ports:
+      # このパソコンからだけつながる
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+
+volumes:
+  db-data:

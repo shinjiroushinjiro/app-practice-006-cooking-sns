@@ -20,11 +20,11 @@
 次の章やモックへ進む前に、**Claude から「確認とテストを決める時です」と伝える**（ユーザーは忘れやすいので、言われるのを待たない）。このアプリに合う確認とテストを、おすすめと、やらない物の理由を付けて示し、選んでもらう。決まった表は、要件定義書の 1 つの章にする（くわしくはスキル `app-dev-knowledge` の `self-check.md` の 1.5）。
 
 ## 構成と確認のコマンド
-- （フォルダーと役割。作りながら書く）
-- 画面: `npm run lint`・`npm test`・`npm run build`
-- API（使うなら）: テストと静的検査まで入る build（例: `backend` で `.\gradlew.bat build`）
-- 画面の自動テスト（あるなら）: （動かし方と、先に止める物）
-- DB を使うなら: `docker compose down -v` やボリュームの削除は、記録が消えるので実行しない。
+- `frontend/`（画面）・`backend/`（API）・`docker-compose.yml`（手元の DB）。詳しい木は要件定義書の 10 章
+- 画面（`frontend` で）: `npm run lint`・`npm run build`（画面の自動テストは作らない）
+- API（`backend` で）: `.\gradlew.bat build`（テストは使い捨ての DB を使うので、先に Docker を起動する）
+- 手元の DB: 一番上で `docker compose up -d`・`docker compose stop`。`.env` は `.env.example` をコピーして作る
+- `docker compose down -v` やボリュームの削除は、記録が消えるので実行しない。
 
 ## 架空のクライアントとペルソナ
 - 会社名・人名は必ず架空にし、「架空」や「Fictional」を入れる。実在の名前・連絡先は書かない。ユーザー本人の実際の予定・学校名・記録も書かない。
@@ -72,7 +72,8 @@
 | サーバー | ポート | 起動方法 |
 |---|---|---|
 | 画面（Vite） | 5173 | `npm run dev` |
-| （API・DB を使うなら、ここに足す） | | |
+| API（Spring Boot） | 8080 | `backend` で `.\gradlew.bat bootRun` |
+| DB（PostgreSQL） | 5432 | `docker compose up -d` |
 
 - 別のポートで起動しない（`--port`、`PORT=` などで変えない）。
 - 競合したら、使っているプロセスを調べて（`Get-NetTCPConnection -LocalPort <ポート> -State Listen`）、このアプリのものなら止める。関係なさそうなら、止める前にユーザーに確認する。
