@@ -124,28 +124,47 @@ nav button.post{background:var(--o);font-weight:700}
 
 /* 手直し版: 見た目の決まり（2026-12-29 に了承。要件定義書の 6 章） */
 .d6{--edge:#A98B66;--del:#B3261E}
-.d6 .bar{padding:10px 14px 0}
-.d6 .find{margin:8px 14px;width:calc(100% - 28px)}
 .d6 .find,.d6 .sheet input,.d6 .sheet textarea{border-color:var(--edge);border-radius:12px}
 /* 上と下の固定の部分は、投稿の間と同じクリーム色。中の投稿だけ白 */
 .phone.d6{background:var(--pale)}
 .d6 .body,.d6 .bar .tabs{background:var(--w)}
-.d6 .foot{padding:10px 14px;border-top:0}
+.d6 .foot{border-top:0}
 .d6 .foot .post,.d6 .send{min-height:56px;border-radius:12px;font-size:20px}
 .d6 .more .pin{flex:2}
 .d6 .more .read{flex:3}
 .d6 .own .tomy{font-size:16px}
-.d6 .mypage .tabs{margin:0 14px}
 .d6 .edit{gap:24px}
 .d6 .edit .del{color:var(--del);border-color:var(--del)}
-.d6 .sheet{gap:24px;padding:14px}
 .d6 .sheet h2{font-size:20px}
-.d6 .sheet input,.d6 .sheet textarea{margin-top:6px}
 .d6 .pics button{font-size:16px}
 .d6 .sheet{background:var(--pale)}
 .d6 .sheet input,.d6 .sheet textarea,.d6 .pics button{background:var(--w)}
 .d6 .note{background:var(--w);border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.6}
 .d6 .note ul{padding-left:1.2em}
+
+/* 余白: 4 の倍数でそろえ、同じ話の物は近く、違う話の物は離す（2026-12-29 に了承） */
+.d6 .bar{padding:12px 16px 0}
+.d6 .find{margin:8px 16px 12px;width:calc(100% - 32px)}
+.d6 .foot{padding:12px 16px}
+.d6 .card{padding-bottom:16px;border-bottom-width:12px}
+.d6 .card>*{padding:8px 16px 0}
+.d6 .card>.who{padding-top:12px}
+.d6 .card>.photo{padding:0;margin-top:12px}
+.d6 .card>.dish{padding-top:16px}
+.d6 .card>.say{padding-top:4px}
+.d6 .card>.say+div{padding-top:16px}
+.d6 .card>.edit{padding-top:12px}
+.d6 .mypage{gap:16px;padding:12px 0}
+.d6 .mypage>*{margin:0 16px}
+.d6 .mypage>.card{margin:0}
+.d6 .mypage>.card>.photo{margin-top:0}
+.d6 .sheet{gap:0;padding:16px}
+.d6 .sheet .pics{margin-top:12px}
+.d6 .sheet label{margin-top:20px}
+.d6 .sheet input,.d6 .sheet textarea{display:block;margin-top:8px}
+.d6 .sheet .send{margin-top:28px}
+.d6 .sheet .back{margin-top:24px}
+.d6 .sheet .note{margin-top:12px;padding:12px 16px}
 </style>
 </head>
 <body>
