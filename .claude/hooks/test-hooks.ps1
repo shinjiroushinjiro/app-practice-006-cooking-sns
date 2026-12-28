@@ -33,7 +33,7 @@ Test-Hook $m $onMain pass 'gh pr create --base main --body "git commit と main 
 # 作業ブランチの上
 Test-Hook $m $onBranch pass 'git commit -m "main へ git push しない"'
 Test-Hook $m $onBranch pass "git commit -m `"1 行目`ngit push origin main`""
-Test-Hook $m $onBranch pass 'git push -u origin feature/1-x && gh pr create --base main'
+Test-Hook $m $onBranch pass 'git push -u origin feature/1-x'
 Test-Hook $m $onBranch pass 'git push -u origin docs/2-main'
 Test-Hook $m $onBranch block 'git push origin main'
 Test-Hook $m $onBranch block 'git push origin "main"'
@@ -93,6 +93,70 @@ git -C $self add hook.ps1
 git -C $self -c user.name=kakuu -c user.email=kakuu@example.invalid commit -q -m hook
 Test-Hook $h $self pass 'git push -u origin feature/1-x'
 Test-Hook $h $clean block '' 'not json'
+
+$c = 'block-chained-publish.ps1'
+Test-Hook $c $onBranch block 'git push -u origin feature/1-x && gh pr create --base main'
+Test-Hook $c $onBranch block 'git commit -m a; git push'
+Test-Hook $c $onBranch block "git commit -m a`ngh pr create --fill"
+Test-Hook $c $onBranch block "git -C '$onBranch' commit -m a && git -c a.b=c push"
+Test-Hook $c $onBranch block 'git push; gh pr new --fill'
+Test-Hook $c $onBranch pass 'git add . && git commit -m a'
+Test-Hook $c $onBranch pass 'git push -u origin feature/1-x'
+Test-Hook $c $onBranch pass 'gh pr create --base main --body "git commit; git push の話"'
+Test-Hook $c $onBranch pass "git commit -m `"1 行目`ngit push の話`""
+Test-Hook $c $onBranch pass 'git push; gh pr view 1'
+Test-Hook $c $onBranch block '' 'not json'
+
+$q = 'require-quality-record.ps1'
+$record = 'docs/quality-review.md'
+# origin/main にコードと記録がある状態から、枝でファイルを変えた（または消した）リポジトリを作る
+function New-PrRepo($Name, [string[]]$Change, [string[]]$Delete) {
+    $repo = Join-Path $base $Name
+    git init -q -b feature/1-x $repo
+    $git = @('-C', $repo, '-c', 'user.name=kakuu', '-c', 'user.email=kakuu@example.invalid')
+    foreach ($f in @('frontend/a.ts', $record)) {
+        [void](New-Item -ItemType Directory -Force (Split-Path (Join-Path $repo $f)))
+        [IO.File]::WriteAllText((Join-Path $repo $f), "first`n")
+    }
+    git @git add .
+    git @git commit -q -m first
+    git @git update-ref refs/remotes/origin/main HEAD
+    foreach ($f in $Change) {
+        [void](New-Item -ItemType Directory -Force (Split-Path (Join-Path $repo $f)))
+        [IO.File]::WriteAllText((Join-Path $repo $f), "second`n")
+    }
+    git @git add .
+    foreach ($f in $Delete) { git @git rm -q $f }
+    git @git commit -q -m second
+    return $repo
+}
+$create = 'gh pr create --base main --title a --body b'
+$noRecord = New-PrRepo 'pr-no-record' @('frontend/a.ts')
+$withRecord = New-PrRepo 'pr-with-record' @('frontend/a.ts', $record)
+$docsOnly = New-PrRepo 'pr-docs-only' @('docs/a.md', 'README.md')
+Test-Hook $q $noRecord block $create
+Test-Hook $q $noRecord block 'gh pr new --fill'
+Test-Hook $q (Join-Path $noRecord 'frontend') block $create
+Test-Hook $q $withRecord pass $create
+Test-Hook $q (Join-Path $withRecord 'frontend') pass $create
+Test-Hook $q $docsOnly pass $create
+Test-Hook $q $noRecord pass 'gh pr view 1'
+Test-Hook $q $noRecord pass 'git push -u origin feature/1-x'
+Test-Hook $q (New-PrRepo 'pr-backend' @('backend/a.java')) block $create
+Test-Hook $q (New-PrRepo 'pr-compose' @('docker-compose.yml')) block $create
+Test-Hook $q (New-PrRepo 'pr-ci' @('.github/workflows/ci.yml')) block $create
+# 記録を消しただけ・コードを消しただけの時も止める
+Test-Hook $q (New-PrRepo 'pr-record-deleted' @('frontend/a.ts') @($record)) block $create
+Test-Hook $q (New-PrRepo 'pr-code-deleted' @() @('frontend/a.ts')) block $create
+# --head で指定した枝を調べる
+git -C $noRecord switch -q -c other origin/main
+Test-Hook $q $noRecord pass $create
+Test-Hook $q $noRecord block "$create --head feature/1-x"
+Test-Hook $q $noRecord block "$create --head=feature/1-x"
+# 調べられない時（origin/main が無い）は止める。別のリポジトリは対象外
+Test-Hook $q $onBranch block $create
+Test-Hook $q $withRecord pass "cd '$onBranch' && $create"
+Test-Hook $q $onBranch block '' 'not json'
 
 Remove-Item -LiteralPath $base -Recurse -Force
 "失敗: $script:failed 件"
