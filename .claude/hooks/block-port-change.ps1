@@ -21,8 +21,8 @@ try {
     }
     $rest = @($texts) -join ' ; '
 
-    # サーバーを起動するコマンドでなければ何もしない
-    if ($rest -notmatch '(npm\s+(run\s+)?(dev|start|preview)|npx\s+vite|\bvite\b|bootRun|gradlew|java\s+.*-jar|docker\s+(compose|run))') { exit 0 }
+    # サーバーを起動するコマンドでなければ何もしない。npm と dev などの間に、--prefix などの指定が入ることもある
+    if ($rest -notmatch '(\bnpm(\.cmd)?\s+([^;]*\s)?(dev|start|preview)\b|npx\s+vite|\bvite\b|bootRun|gradlew|java\s+.*-jar|docker\s+(compose|run))') { exit 0 }
 
     # ポートを変える指定（--port / server.port / PORT 環境変数 / strictPort を外す など）があれば止める
     $patterns = @(
