@@ -211,7 +211,7 @@ const layouts = {
   6: () => `<div class="bar"><div class="tabs"><button class="on">みんな</button><button>お知らせ</button></div><button class="me" aria-label="自分のページ"><span class="av">か</span>${'かずひこ'.slice(0, 3)}</button></div>
     <input class="find" placeholder="キーワードで探す" aria-label="キーワードで探す">
     <div class="body">${posts.map((p, i) => card6(i === 0 ? { ...p, who: 'かずひこ（架空）', mine: true } : p)).join('')}</div>
-    <div class="foot"><button class="post">写真をのせる</button></div>${mypage}`,
+    <div class="foot"><button class="post">写真を載せる</button></div>${mypage}`,
 };
 
 const sheet = `<form class="sheet" onsubmit="return false"><button type="button" class="back">やめて一覧に戻る</button><h2>料理を投稿する</h2>
@@ -220,14 +220,14 @@ const sheet = `<form class="sheet" onsubmit="return false"><button type="button"
   <label>感想<textarea rows="5" maxlength="500" placeholder="失敗した話も大歓迎です"></textarea></label>
   <button class="send" type="button">この内容で投稿する</button></form>`;
 
-// 手直し版の「のせる」画面: 離した「やめる」と、その下の注意の文
-const sheet6 = `<form class="sheet" onsubmit="return false"><h2>料理をのせる</h2>
+// 手直し版の「料理を載せる」画面: 離した「やめる」と、その下の注意の文
+const sheet6 = `<form class="sheet" onsubmit="return false"><h2>料理を載せる</h2>
   <div class="pics">${['写真を<br>選ぶ', '2枚目', '3枚目', '4枚目'].map(t => `<button type="button">${t}</button>`).join('')}</div>
   <label>料理名<input maxlength="50"></label>
   <label>感想<textarea rows="5" maxlength="500" placeholder="失敗した話も大歓迎です"></textarea></label>
-  <button class="send" type="button">のせる</button>
+  <button class="send" type="button">掲載する</button>
   <button type="button" class="back">やめる</button>
-  <div class="note"><strong>のせる前に、確かめてください</strong><ul><li>のせた後は、写真を変えられません</li><li>顔や住所など、人に見られたくない物が写っていませんか</li></ul></div></form>`;
+  <div class="note"><strong>載せる前に、確かめてください</strong><ul><li>載せた後は、写真を変えられません</li><li>顔や住所など、人に見られたくない物は、載せないでください</li></ul></div></form>`;
 
 const names = {
   1: '1 私の一番のおすすめ: 大きな写真を1列',
