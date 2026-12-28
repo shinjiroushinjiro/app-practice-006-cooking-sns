@@ -1,4 +1,5 @@
 function App() {
+  const unused = 'CI が赤くなるかの確認'
   return (
     <main>
       <h1>ひなた料理教室（架空）</h1>
