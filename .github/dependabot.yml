@@ -8,10 +8,18 @@ updates:
     directory: /backend
     schedule:
       interval: monthly
+    ignore:
+      # Spring Boot は、MyBatis が対応してから手で上げる
+      - dependency-name: "org.springframework.boot*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # DB の大きい版は、記録の移し替えが要るので手で上げる（テストの版も一緒に直す）
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
