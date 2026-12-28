@@ -121,6 +121,31 @@ nav button.post{background:var(--o);font-weight:700}
 .sheet input,.sheet textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px;margin-top:4px}
 .send{min-height:56px;background:var(--o);border-radius:16px;font-size:19px;font-weight:700}
 .back{min-height:48px;font-size:16px;text-decoration:underline}
+
+/* 手直し版: 見た目の決まり（2026-12-29 に了承。要件定義書の 6 章） */
+.d6{--edge:#A98B66;--del:#B3261E}
+.d6 .bar{padding:10px 14px 0}
+.d6 .find{margin:8px 14px;width:calc(100% - 28px)}
+.d6 .find,.d6 .sheet input,.d6 .sheet textarea{border-color:var(--edge);border-radius:12px}
+/* 上と下の固定の部分は、投稿の間と同じクリーム色。中の投稿だけ白 */
+.phone.d6{background:var(--pale)}
+.d6 .body,.d6 .bar .tabs{background:var(--w)}
+.d6 .foot{padding:10px 14px;border-top:0}
+.d6 .foot .post,.d6 .send{min-height:56px;border-radius:12px;font-size:20px}
+.d6 .more .pin{flex:2}
+.d6 .more .read{flex:3}
+.d6 .own .tomy{font-size:16px}
+.d6 .mypage .tabs{margin:0 14px}
+.d6 .edit{gap:24px}
+.d6 .edit .del{color:var(--del);border-color:var(--del)}
+.d6 .sheet{gap:24px;padding:14px}
+.d6 .sheet h2{font-size:20px}
+.d6 .sheet input,.d6 .sheet textarea{margin-top:6px}
+.d6 .pics button{font-size:16px}
+.d6 .sheet{background:var(--pale)}
+.d6 .sheet input,.d6 .sheet textarea,.d6 .pics button{background:var(--w)}
+.d6 .note{background:var(--w);border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.6}
+.d6 .note ul{padding-left:1.2em}
 </style>
 </head>
 <body>
@@ -145,7 +170,7 @@ const posts = [
   { who: 'みき（架空）', dish: '肉じゃが', say: '家族におかわりされました。', art: 'niku' },
 ];
 
-const stamps = () => `<div class="acts">${[['いいね', 3], ['おいしそう', 2], ['応援', 0]]
+const stamps = (list = [['いいね', 3], ['おいしそう', 2], ['応援', 0]]) => `<div class="acts">${list
   .map(([n, c]) => `<button class="st" aria-pressed="false" data-n="${c}">${n} <b>${c}</b></button>`).join('')}</div>`;
 const sub = () => `<div class="sub"><button>コメント 2件を読む</button><button class="pin" aria-pressed="false">ピン止めする</button></div>`;
 const who = p => `<div class="who"><span class="av">${p.who[0]}</span>${p.who}</div>`;
@@ -160,14 +185,16 @@ const card6 = p => {
   const slide = kinds.length > 1
     ? '<div class="slide"><button class="arrow prev" aria-label="前の写真">‹</button><button class="arrow next" aria-label="次の写真">›</button></div>' : '';
   const own = p.mine ? '<div class="own"><button class="tomy">直す・消すは自分のページで ›</button></div>' : '';
-  const more = '<div class="more"><button>コメント 2件を読む</button><button class="pin" aria-pressed="false" data-off="保存する" data-on="保存しました">保存する</button></div>';
-  return `<article class="card">${who(p)}<div class="photo" data-kinds="${kinds}" data-i="0"><div class="pic">${art(kinds[0])}</div>${slide}</div><h3 class="dish">${p.dish}</h3><p class="say">${p.say}</p><div>${stamps()}</div>${more}${own}</article>`;
+  // よく使う「コメントを読む」を、右手の親指が届きやすい右に大きく置く
+  const more = '<div class="more"><button class="pin" aria-pressed="false" data-off="保存する" data-on="保存しました">保存する</button><button class="read">コメント 2件を読む</button></div>';
+  const order = [['応援', 0], ['いいね', 3], ['おいしそう', 2]];
+  return `<article class="card">${who(p)}<div class="photo" data-kinds="${kinds}" data-i="0"><div class="pic">${art(kinds[0])}</div>${slide}</div><h3 class="dish">${p.dish}</h3><p class="say">${p.say}</p><div>${stamps(order)}</div>${more}${own}</article>`;
 };
 
 // 自分のページ（簡単な版）。直す・消すは、ここだけ
 const mypage = `<div class="mypage"><button class="closemy">‹ みんなの投稿に戻る</button>
   <div class="who"><span class="av">か</span>かずひこ（架空）</div>
-  <div class="sub"><button aria-pressed="true">自分の投稿</button><button>保存した料理</button></div>
+  <div class="tabs"><button class="on">自分の投稿</button><button>保存した料理</button></div>
   <article class="card"><div class="photo">${art('kabocha')}</div><h3 class="dish">かぼちゃの煮物</h3><div class="edit"><button>直す</button><button class="del">消す</button></div></article></div>`;
 
 const layouts = {
@@ -182,7 +209,7 @@ const layouts = {
   5: () => layouts[1](),
   // 6: 1番を土台にした手直し版（上の切り替えと検索は2番から）
   6: () => `<div class="bar"><div class="tabs"><button class="on">みんな</button><button>お知らせ</button></div><button class="me" aria-label="自分のページ"><span class="av">か</span>${'かずひこ'.slice(0, 3)}</button></div>
-    <input class="find" placeholder="料理の名前で探す" aria-label="料理の名前で探す">
+    <input class="find" placeholder="キーワードで探す" aria-label="キーワードで探す">
     <div class="body">${posts.map((p, i) => card6(i === 0 ? { ...p, who: 'かずひこ（架空）', mine: true } : p)).join('')}</div>
     <div class="foot"><button class="post">写真をのせる</button></div>${mypage}`,
 };
@@ -193,6 +220,15 @@ const sheet = `<form class="sheet" onsubmit="return false"><button type="button"
   <label>感想<textarea rows="5" maxlength="500" placeholder="失敗した話も大歓迎です"></textarea></label>
   <button class="send" type="button">この内容で投稿する</button></form>`;
 
+// 手直し版の「のせる」画面: 離した「やめる」と、その下の注意の文
+const sheet6 = `<form class="sheet" onsubmit="return false"><h2>料理をのせる</h2>
+  <div class="pics">${['写真を<br>選ぶ', '2枚目', '3枚目', '4枚目'].map(t => `<button type="button">${t}</button>`).join('')}</div>
+  <label>料理名<input maxlength="50"></label>
+  <label>感想<textarea rows="5" maxlength="500" placeholder="失敗した話も大歓迎です"></textarea></label>
+  <button class="send" type="button">のせる</button>
+  <button type="button" class="back">やめる</button>
+  <div class="note"><strong>のせる前に、確かめてください</strong><ul><li>のせた後は、写真を変えられません</li><li>顔や住所など、人に見られたくない物が写っていませんか</li></ul></div></form>`;
+
 const names = {
   1: '1 私の一番のおすすめ: 大きな写真を1列',
   2: '2 私の2番目: 写真を並べて探しやすく',
@@ -201,11 +237,13 @@ const names = {
   5: '5 1の形＋芋版のボタン',
   6: '手直し版（1番が土台）',
 };
-const only = new URLSearchParams(location.search).get('only');
+// 何も付けない時は、了承済みの手直し版だけを出す。?only=all で全部の案を並べる
+const pick = new URLSearchParams(location.search).get('only') || '6';
+const only = pick === 'all' ? '' : pick;
 for (const n of Object.keys(names)) {
   if (only && only !== n) continue;
   document.getElementById('row').insertAdjacentHTML('beforeend',
-    `<figure><figcaption>${names[n]}</figcaption><div class="phone d${n}${n === '5' ? ' d1' : ''}${n === '6' ? ' d1 d2' : ''}${n >= 3 && n <= 5 ? ' imo' : ''}">${layouts[n]()}${sheet}</div></figure>`);
+    `<figure><figcaption>${names[n]}</figcaption><div class="phone d${n}${n === '5' ? ' d1' : ''}${n === '6' ? ' d1 d2' : ''}${n >= 3 && n <= 5 ? ' imo' : ''}">${layouts[n]()}${n === '6' ? sheet6 : sheet}</div></figure>`);
 }
 
 // ?tall を付けると、縦を長くして下の方まで写真に撮れる
