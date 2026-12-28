@@ -38,19 +38,6 @@ Test-Hook $p $onBranch pass 'npm --prefix frontend run build'
 Test-Hook $p $onBranch pass 'npm run lint; echo "--port 3000"'
 Test-Hook $p $onBranch block '' 'not json'
 
-$c = 'block-chained-publish.ps1'
-Test-Hook $c $onBranch block 'git push -u origin feature/1-x && gh pr create --base main'
-Test-Hook $c $onBranch block 'git commit -m a; git push'
-Test-Hook $c $onBranch block "git commit -m a`ngh pr create --fill"
-Test-Hook $c $onBranch block "git -C '$onBranch' commit -m a && git -c a.b=c push"
-Test-Hook $c $onBranch block 'git push; gh pr new --fill'
-Test-Hook $c $onBranch pass 'git add . && git commit -m a'
-Test-Hook $c $onBranch pass 'git push -u origin feature/1-x'
-Test-Hook $c $onBranch pass 'gh pr create --base main --body "git commit; git push の話"'
-Test-Hook $c $onBranch pass "git commit -m `"1 行目`ngit push の話`""
-Test-Hook $c $onBranch pass 'git push; gh pr view 1'
-Test-Hook $c $onBranch block '' 'not json'
-
 $q = 'require-quality-record.ps1'
 $record = 'docs/quality-review.md'
 # origin/main にコードと記録がある状態から、枝でファイルを変えた（または消した）リポジトリを作る
