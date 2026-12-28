@@ -165,6 +165,12 @@ nav button.post{background:var(--o);font-weight:700}
 .d6 .sheet .send{margin-top:28px}
 .d6 .sheet .back{margin-top:24px}
 .d6 .sheet .note{margin-top:12px;padding:12px 16px}
+
+/* オレンジは、塗りも枠も全部この色（2026-12-29 に了承） */
+.d6{--o:#FFAD38}
+/* 写真の左右の矢印: 右上のアイコンと同じ、オレンジの枠の丸 */
+.d6 .slide .arrow{width:48px;height:48px;border-radius:50%;border-color:var(--o);background:var(--pale)}
+.d6 .slide .arrow svg{width:24px;height:24px}
 </style>
 </head>
 <body>
@@ -202,7 +208,7 @@ const card = p => `<article class="card">${who(p)}<div class="photo">${art(p.art
 const card6 = p => {
   const kinds = p.mine ? ['kabocha', 'niku', 'tamago'] : [p.art];
   const slide = kinds.length > 1
-    ? '<div class="slide"><button class="arrow prev" aria-label="前の写真">‹</button><button class="arrow next" aria-label="次の写真">›</button></div>' : '';
+    ? '<div class="slide"><button class="arrow prev" aria-label="前の写真"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5l-7 7 7 7"/></svg></button><button class="arrow next" aria-label="次の写真"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5l7 7-7 7"/></svg></button></div>' : '';
   const own = p.mine ? '<div class="own"><button class="tomy">直す・消すは自分のページで ›</button></div>' : '';
   // よく使う「コメントを読む」を、右手の親指が届きやすい右に大きく置く
   const more = '<div class="more"><button class="pin" aria-pressed="false" data-off="保存する" data-on="保存しました">保存する</button><button class="read">コメント 2件を読む</button></div>';
