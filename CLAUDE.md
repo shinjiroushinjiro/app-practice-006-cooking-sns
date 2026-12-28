@@ -9,7 +9,7 @@
 
 ## 構成と確認のコマンド
 - `frontend/`（画面）・`backend/`（API）・`docker-compose.yml`（手元の DB）。詳しい木は要件定義書の 10 章
-- 画面（`frontend` で）: `npm run lint`・`npm run build`（画面の自動テストは作らない）
+- 画面（`frontend` で）: `npm run lint`・`npm run build`（画面の部品ごとの自動テストは作らない。通しのテストは要件定義書の 9 章）
 - API（`backend` で）: `.\gradlew.bat build`（テストは使い捨ての DB を使うので、先に Docker を起動する）
 - 手元の DB: 一番上で `docker compose up -d`・`docker compose stop`。`.env` は `.env.example` をコピーして作る
 - `docker compose down -v` やボリュームの削除は、記録が消えるので実行しない。
@@ -53,7 +53,7 @@
 6. **片付け**: `gh pr view <番号> --json state` で MERGED を確かめてから、`git switch main` → `git pull` → `git fetch --prune` → `git branch -d <ブランチ名>`。
 
 - マージ後の直しは、新しい Issue と枝で行う。PR を重ねる時は、先の PR のマージを待つ。
-- `check`（CI のまとめ）は、**まだ main の必須チェックになっていない**。赤のままでもマージできてしまうので、必ず緑を見る。
+- `check`（CI のまとめ）が緑でないと、main にマージできない（必須チェック）。CI の `check` の名前を変える時は、ルールセット `protect-main` も一緒に直す。
 
 ## 仕組みで守っていること
 - 強制プッシュと、決まったポート以外での起動は、`.claude/settings.json` と `.claude/hooks/` で止まる。main への直接の操作、ユーザーフォルダーの場所の混入、コミット・プッシュ・PR の作成をつなげた命令は、全アプリ共通のフック（`~/.claude/hooks/`）で止まる。main は GitHub のルールセットでも守る。フックは全部の書き方を止められるわけではない。
