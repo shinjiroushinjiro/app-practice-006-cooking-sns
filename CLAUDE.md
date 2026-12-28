@@ -37,6 +37,7 @@
 | 毎回の PR の前 | 秘密情報・個人情報の確認。変えた側（画面・API）の確認のコマンド |
 | 機能が 1 つできるたび | 画面を実際に操作し、うまくいかない場面を確かめる。PR を作る**前に**コードレビュー（`/code-review medium`、作業の枝の変更）と直し。結果を `docs/quality-review.md` に短く記録 |
 | 機能 1〜3 の後と、完成時 | `/quality-check` と `/security-review` |
+| AWS の手順や設計図を作る前 | 以前の手順書（`docs/progress.md` に書いてある）を読み、違いを一覧で見せる |
 | 区切る時 | `docs/progress.md` を更新。使い回せる学びは、スキルに足すかユーザーに聞く |
 
 コードを変えたのに `docs/quality-review.md` の記録が無い PR は、フック `require-quality-record.ps1` が止める。
