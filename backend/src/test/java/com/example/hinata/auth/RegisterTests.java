@@ -1,6 +1,8 @@
 package com.example.hinata.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doThrow;
 
 import java.io.IOException;
 import java.net.URI;
@@ -53,6 +55,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.core.json.JsonWriteFeature;
@@ -94,6 +97,10 @@ class RegisterTests {
 
 	@Autowired
 	private JdbcClient db;
+
+	/** 普段は本物のまま動く。わざと失敗させるのは、頼んだテストの中だけ（終わると元に戻る）。 */
+	@MockitoSpyBean
+	private AccessTokenService accessTokens;
 
 	private String code;
 
@@ -222,6 +229,17 @@ class RegisterTests {
 			assertThat(statuses).filteredOn(status -> status == 409).hasSize(people - 1);
 		}
 		assertThat(userCount()).isEqualTo(1);
+	}
+
+	@Test
+	void 札を作れなかった時は登録も無かったことになり同じIDでやり直せる() throws Exception {
+		// 1 回目だけ失敗させ、2 回目からは本物を動かす
+		doThrow(new IllegalStateException("わざとの失敗")).doCallRealMethod().when(accessTokens).create(anyLong());
+
+		assertThat(register(input()).statusCode()).isEqualTo(500);
+		assertThat(userCount()).isZero();
+
+		assertThat(register(input()).statusCode()).isEqualTo(201);
 	}
 
 	@ParameterizedTest
