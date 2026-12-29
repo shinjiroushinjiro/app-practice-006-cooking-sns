@@ -41,4 +41,6 @@ checkstyle {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// テストのログを、普段のログ（logs/app.log）に混ぜない
+	systemProperty 'logging.file.name', 'build/test-logs/app.log'
 }
