@@ -8,6 +8,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -20,8 +22,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * 壊れた住所や TRACE など、サーバー（Tomcat）がここより前で断る物には付かない。
  */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.HIGHEST_PRECEDENCE + 1) // 記録係（RequestLogFilter）のすぐ内側
 public class ExternalCallFilter extends OncePerRequestFilter {
+
+	private static final Logger log = LoggerFactory.getLogger(ExternalCallFilter.class);
 
 	private final Set<String> allowedHosts;
 
@@ -41,7 +45,12 @@ public class ExternalCallFilter extends OncePerRequestFilter {
 			chain.doFilter(request, response);
 			return;
 		}
-		// 断った理由は教えない
+		// 断った理由は、相手には教えず、ログにだけ残す（送られてきた名前や住所は書かない）
+		String reason = isAllowedHost(request) ? "呼び出し元" : "宛先";
+		log.atWarn()
+			.addKeyValue("event", "external_call_refused")
+			.addKeyValue("reason", reason)
+			.log("外のサイトからの呼び出しを断った 理由={}", reason);
 		response.setStatus(HttpServletResponse.SC_FORBIDDEN);
 	}
 

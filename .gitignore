@@ -18,6 +18,7 @@ coverage/
 test-results/
 playwright-report/
 *.log
+logs/
 
 # 自分の PC だけの Claude Code 設定
 .claude/settings.local.json
