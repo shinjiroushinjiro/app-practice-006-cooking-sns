@@ -7,12 +7,13 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.HexFormat;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 招待コードを作る役。使えるコードは、いつも一番新しい 1 つだけ。
+ * 招待コードを作る役と、使えるかを確かめる役。使えるコードは、いつも一番新しい 1 つだけ。
  * 元のコードは、作った時に 1 回返すだけで、どこにも保存しない。
  */
 @Service
@@ -44,6 +45,11 @@ public class InviteCodeService {
 		mapper.expireAll(now);
 		mapper.insert(hash(code), now, expiresAt);
 		return new NewInviteCode(code, expiresAt);
+	}
+
+	/** 今、登録に使えるコードか。小文字で打たれた物も、大文字に直して比べる。 */
+	public boolean isUsable(String code) {
+		return mapper.existsUsable(hash(code.toUpperCase(Locale.ROOT)), OffsetDateTime.now());
 	}
 
 	private String randomCode() {

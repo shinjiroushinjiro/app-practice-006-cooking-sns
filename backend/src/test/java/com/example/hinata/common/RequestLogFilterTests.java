@@ -7,6 +7,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -34,6 +35,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -44,7 +47,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** 本物のサーバーを起動して呼び出し、画面とファイルに残ったログを読んで確かめる。 */
-@Import({ TestcontainersConfiguration.class, RequestLogFilterTests.TestController.class })
+@Import({ TestcontainersConfiguration.class, RequestLogFilterTests.WrappedService.class,
+		RequestLogFilterTests.TestController.class })
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @ExtendWith(OutputCaptureExtension.class)
 class RequestLogFilterTests {
@@ -129,6 +133,20 @@ class RequestLogFilterTests {
 		assertThat(send("GET", "/api/log-test/fail-status")).startsWith("HTTP/1.1 500");
 
 		assertFailure(output, "org.springframework.web.server.ResponseStatusException");
+	}
+
+	@Test
+	void 処理に入る前に失敗した時は自動で作られたクラスではなく呼んだ行を残す(CapturedOutput output) throws IOException {
+		assertThat(send("GET", "/api/log-test/fail-before")).startsWith("HTTP/1.1 500");
+
+		assertFailure(output, "org.springframework.transaction.IllegalTransactionStateException");
+	}
+
+	@Test
+	void アプリのコードの外で失敗した時は入口の確認役ではなく本当の場所を残す() throws IOException {
+		assertThat(send("GET", "/api/log-test/fail-outside")).startsWith("HTTP/1.1 500");
+
+		assertThat(onlyEvent("failure").get("errorPlace").asString()).startsWith("tools.jackson.");
 	}
 
 	@Test
@@ -260,8 +278,29 @@ class RequestLogFilterTests {
 
 	}
 
+	/** 登録の処理と同じように、Spring が自動でクラスを作って包む。呼ぶと、中に入る前に必ず失敗する。 */
+	static class WrappedService {
+
+		@Transactional(propagation = Propagation.MANDATORY)
+		public String run() {
+			return "ok";
+		}
+
+	}
+
 	@RestController
 	static class TestController {
+
+		private final WrappedService wrapped;
+
+		TestController(WrappedService wrapped) {
+			this.wrapped = wrapped;
+		}
+
+		@GetMapping("/api/log-test/fail-before")
+		String failBefore() {
+			return wrapped.run();
+		}
 
 		@GetMapping("/api/log-test/{id}")
 		String read(@PathVariable String id) {
@@ -281,6 +320,14 @@ class RequestLogFilterTests {
 		@GetMapping("/api/log-test/fail-status")
 		String failStatus() {
 			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, SECRET);
+		}
+
+		/** 自分自身が入った一覧。この処理が終わった後、部品が JSON に直す時に失敗する。 */
+		@GetMapping("/api/log-test/fail-outside")
+		List<Object> failOutside() {
+			List<Object> loop = new ArrayList<>();
+			loop.add(loop);
+			return loop;
 		}
 
 	}
