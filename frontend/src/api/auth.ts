@@ -9,8 +9,8 @@ export type RegisterResult =
   | { ok: true; accessToken: string }
   | { ok: false; reason: 'invite_code_unusable' | 'login_id_taken' | 'server_failed' | 'not_connected' }
 
-/** 返事を待つ時間の上限。サーバーは、DB につながらない時に 30 秒で失敗を返すので、それより長くする */
-const TIMEOUT_MS = 40_000
+/** 返事を待つ時間の上限。サーバーは、DB につながらない時に 5 秒で失敗を返すので、それより長くする */
+const TIMEOUT_MS = 15_000
 
 /** 登録の窓口を呼ぶ。失敗した時は、画面が文を選べるように、理由の名前だけを返す。 */
 export async function register(input: RegisterInput): Promise<RegisterResult> {
