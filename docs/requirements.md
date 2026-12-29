@@ -498,6 +498,7 @@ app-practice-006-cooking-sns/
 │  └ src/
 │     ├ components/           ボタンなどの共通の部品
 │     ├ pages/                画面ごと
+│     ├ assets/               画面で使う画像（小さくしたロゴ）
 │     └ api/                  API を呼ぶ所
 ├ infra/                      公開の練習の設計図（Terraform）
 ├ docs/                       要件定義書・運用の文書・ロゴ（design/）

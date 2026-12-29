@@ -1,8 +1,152 @@
+/* 色と大きさは、要件定義書の 6 章「見た目の決まり」 */
+:root {
+  --orange: #ffad38;
+  --brown: #4a2a12;
+  --cream: #fff3df;
+  --button-line: #e8d5bc;
+  --field-line: #a98b66;
+  --red: #b3261e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-width: none;
+}
+
 body {
   margin: 0;
   padding: 16px;
   font-family: system-ui, sans-serif;
-  font-size: 18px;
-  color: #3b2a1a;
-  background: #fffaf2;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--brown);
+  background: var(--cream);
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 20px;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #1463b8;
+  outline-offset: 2px;
+}
+
+/* ボタン */
+.button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--button-line);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.button-primary {
+  min-height: 56px;
+  border-color: var(--orange);
+  background: var(--orange);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.button-link {
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+}
+
+.button:disabled {
+  border-color: var(--button-line);
+  background: var(--button-line);
+  cursor: default;
+}
+
+/* 見出し付きの入力欄 */
+.field {
+  margin-top: 20px;
+}
+
+.field label {
+  font-weight: 700;
+}
+
+.field input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.field input[aria-invalid='true'] {
+  border: 2px solid var(--red);
+}
+
+.error {
+  margin-top: 8px;
+  color: var(--red);
+  font-weight: 700;
+}
+
+/* 登録とログインの画面 */
+.entry {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+/* ロゴの白い所を、クリーム色の背景になじませる */
+.entry-logo {
+  display: block;
+  margin: 0 auto;
+  mix-blend-mode: multiply;
+}
+
+.entry-manners {
+  margin: 12px 0 24px;
+  text-align: center;
+}
+
+.entry .field + .button {
+  margin-top: 8px;
+}
+
+.entry .button-primary {
+  margin-top: 28px;
+}
+
+.entry .entry-failure {
+  margin-top: 28px;
+}
+
+.entry .entry-failure + .button-primary {
+  margin-top: 8px;
+}
+
+.entry .button-link {
+  margin-top: 24px;
+}
+
+.entry [role='status'] {
+  text-align: center;
 }
