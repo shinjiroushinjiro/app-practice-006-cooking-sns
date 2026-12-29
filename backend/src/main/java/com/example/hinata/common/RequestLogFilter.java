@@ -146,7 +146,8 @@ public class RequestLogFilter extends OncePerRequestFilter {
 	/** 入口の確認役と記録係は、どの呼び出しも通るので、起きた場所の手がかりにならない。 */
 	private boolean isFilter(StackTraceElement element) {
 		return element.getClassName().equals(RequestLogFilter.class.getName())
-				|| element.getClassName().equals(ExternalCallFilter.class.getName());
+				|| element.getClassName().equals(ExternalCallFilter.class.getName())
+				|| element.getClassName().equals(BodySizeFilter.class.getName());
 	}
 
 	private String format(StackTraceElement element) {

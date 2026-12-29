@@ -7,6 +7,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -129,6 +130,13 @@ class RequestLogFilterTests {
 		assertThat(send("GET", "/api/log-test/fail-status")).startsWith("HTTP/1.1 500");
 
 		assertFailure(output, "org.springframework.web.server.ResponseStatusException");
+	}
+
+	@Test
+	void アプリのコードの外で失敗した時は入口の確認役ではなく本当の場所を残す() throws IOException {
+		assertThat(send("GET", "/api/log-test/fail-outside")).startsWith("HTTP/1.1 500");
+
+		assertThat(onlyEvent("failure").get("errorPlace").asString()).startsWith("tools.jackson.");
 	}
 
 	@Test
@@ -281,6 +289,14 @@ class RequestLogFilterTests {
 		@GetMapping("/api/log-test/fail-status")
 		String failStatus() {
 			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, SECRET);
+		}
+
+		/** 自分自身が入った一覧。この処理が終わった後、部品が JSON に直す時に失敗する。 */
+		@GetMapping("/api/log-test/fail-outside")
+		List<Object> failOutside() {
+			List<Object> loop = new ArrayList<>();
+			loop.add(loop);
+			return loop;
 		}
 
 	}
