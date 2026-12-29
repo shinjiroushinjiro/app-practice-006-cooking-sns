@@ -20,6 +20,9 @@ playwright-report/
 *.log
 logs/
 
+# 見本の画像（載せる前にユーザーに確認する。くわしくは docs/later.md）
+/pictures/
+
 # 自分の PC だけの Claude Code 設定
 .claude/settings.local.json
 
