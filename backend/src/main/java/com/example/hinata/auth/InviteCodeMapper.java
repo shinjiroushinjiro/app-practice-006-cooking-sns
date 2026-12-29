@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 /** 招待コードの表に読み書きする役。 */
@@ -23,5 +24,9 @@ public interface InviteCodeMapper {
 			values (#{codeHash}, #{createdAt}, #{expiresAt})
 			""")
 	void insert(String codeHash, OffsetDateTime createdAt, OffsetDateTime expiresAt);
+
+	/** 期限ちょうどの時刻からは、使えない。 */
+	@Select("select exists (select 1 from invite_codes where code_hash = #{codeHash} and expires_at > #{now})")
+	boolean existsUsable(String codeHash, OffsetDateTime now);
 
 }
