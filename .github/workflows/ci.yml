@@ -8,9 +8,15 @@ on:
 permissions:
   contents: read
 
+# 同じ PR に新しく送ったら、古い実行を止める。main は実行ごとに別の番号にして、止めない
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: frontend
@@ -31,6 +37,7 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: backend
@@ -38,6 +45,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Gradle の起動ファイルが本物か、動かす前に比べる（値は Gradle 9.9.4 の公式の物）
+      # 版を上げて失敗したら、https://gradle.org/release-checksums/ の「Wrapper JAR」の値に直す
+      - run: echo "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check --strict
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -51,5 +61,6 @@ jobs:
     if: always()
     needs: [frontend, backend]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - run: test "${{ needs.frontend.result }}" = success && test "${{ needs.backend.result }}" = success
