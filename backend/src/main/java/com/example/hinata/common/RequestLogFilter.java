@@ -130,7 +130,7 @@ public class RequestLogFilter extends OncePerRequestFilter {
 				first = trace[0];
 			}
 			for (StackTraceElement element : trace) {
-				if (element.getClassName().startsWith(OWN_PACKAGE) && !isFilter(element)) {
+				if (element.getClassName().startsWith(OWN_PACKAGE) && !isFilter(element) && !isGenerated(element)) {
 					own = format(element);
 					break;
 				}
@@ -148,6 +148,11 @@ public class RequestLogFilter extends OncePerRequestFilter {
 		return element.getClassName().equals(RequestLogFilter.class.getName())
 				|| element.getClassName().equals(ExternalCallFilter.class.getName())
 				|| element.getClassName().equals(BodySizeFilter.class.getName());
+	}
+
+	/** Spring が自動で作るクラス（名前に $$ が入る）。ファイルが無く、行番号も -1 になるので、手がかりにならない。 */
+	private boolean isGenerated(StackTraceElement element) {
+		return element.getClassName().contains("$$");
 	}
 
 	private String format(StackTraceElement element) {
