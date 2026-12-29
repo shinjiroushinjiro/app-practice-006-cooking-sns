@@ -347,6 +347,29 @@ class RegisterTests {
 	}
 
 	@Test
+	void 入力の決まりに合わない時は欄の名前だけを残し中身は残さない(CapturedOutput output) throws Exception {
+		Path logFile = Path.of(System.getProperty("logging.file.name"));
+		int linesBefore = Files.readAllLines(logFile).size();
+		Map<String, Object> oneWrong = input();
+		oneWrong.put("password", "himitsu pass");
+		Map<String, Object> allWrong = Map.of("inviteCode", "himitsu-code".repeat(10), "name", "himitsu\nname", "loginId",
+				"himitsu_id", "password", "himitsu pass");
+
+		assertThat(register(oneWrong).statusCode()).isEqualTo(400);
+		assertThat(register(allWrong).statusCode()).isEqualTo(400);
+
+		List<String> newLines = Files.readAllLines(logFile).stream().skip(linesBefore).toList();
+		List<JsonNode> events = newLines.stream().map(JSON::readTree).filter(line -> line.has("event")).toList();
+		assertThat(events).extracting(event -> event.get("event").asString())
+			.containsExactly("input_refused", "request", "input_refused", "request");
+		assertThat(events).filteredOn(event -> event.has("fields"))
+			.extracting(event -> event.get("fields").asString())
+			.containsExactly("password", "inviteCode,loginId,name,password");
+		assertThat(output.getOut()).containsOnlyOnce("入力の決まりに合わない 欄=password" + System.lineSeparator());
+		assertThat(output.getAll() + String.join("\n", newLines)).doesNotContain("himitsu", code, "hana01", NAME);
+	}
+
+	@Test
 	void 文字にした時に秘密が出ない() {
 		assertThat(new RegisterRequest(code, NAME, "hana01", PASSWORD).toString()).doesNotContain(code, NAME, "hana01",
 				PASSWORD);
