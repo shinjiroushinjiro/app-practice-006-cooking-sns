@@ -136,6 +136,15 @@ abstract class AuthApiTestSupport {
 		return client.send(request.build(), BodyHandlers.ofString());
 	}
 
+	/** 返事の本文を、文字に直さず、そのままの形で受け取る（画像用）。 */
+	HttpResponse<byte[]> sendForBytes(HttpRequest.Builder request, String... headers)
+			throws IOException, InterruptedException {
+		if (headers.length > 0) {
+			request.headers(headers);
+		}
+		return client.send(request.build(), BodyHandlers.ofByteArray());
+	}
+
 	URI uri(String path) {
 		return URI.create("http://127.0.0.1:" + port + path);
 	}

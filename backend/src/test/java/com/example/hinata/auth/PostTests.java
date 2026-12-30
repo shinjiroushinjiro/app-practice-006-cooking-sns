@@ -3,77 +3,31 @@ package com.example.hinata.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-import java.io.IOException;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.sql.Connection;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-
-import org.apache.ibatis.executor.statement.StatementHandler;
-import org.apache.ibatis.plugin.Interceptor;
-import org.apache.ibatis.plugin.Intercepts;
-import org.apache.ibatis.plugin.Invocation;
-import org.apache.ibatis.plugin.Signature;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.context.annotation.Import;
 import tools.jackson.databind.JsonNode;
 
-/** 投稿と一覧の受け入れ条件 P1〜P7 と、本人の確認（GET /api/me）、ログに中身が残らないこと。 */
-@Import(PostTests.SqlCounter.class)
-class PostTests extends AuthApiTestSupport {
-
-	private static final String POSTS = "/api/posts";
-
-	private static final String ME = "/api/me";
-
-	private static final String OTHER_ID = "ken01";
-
-	private static final String OTHER_NAME = "けん（架空）";
-
-	private static final String DISH = "かぼちゃの煮物";
-
-	private static final String BODY = "甘くできました";
+/** 投稿と一覧の受け入れ条件 P1〜P7 と、本人の確認（GET /api/me）、ログに中身が残らないこと。写真の決まりは PhotoTests。 */
+class PostTests extends PostApiTestSupport {
 
 	/** 絵文字 1 つ。code point では 1 文字、Java の length() では 2 文字。 */
 	private static final String EMOJI = "\uD83C\uDF5B";
 
 	/** 見た目は 1 つでも、code point では 5 文字の絵文字（家族）。 */
 	private static final String FAMILY = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67";
-
-	@Value("${app.token-key}")
-	private String tokenKey;
-
-	/** はな（架空）さんの access token。 */
-	private String hana;
-
-	/** けん（架空）さんの access token。 */
-	private String ken;
-
-	@BeforeEach
-	void prepareTwoPeople() throws Exception {
-		assertThat(register(OTHER_ID, PASSWORD).statusCode()).isEqualTo(201);
-		rename(OTHER_ID, OTHER_NAME);
-		hana = accessTokenOf(login(ID, PASSWORD));
-		ken = accessTokenOf(login(OTHER_ID, PASSWORD));
-	}
 
 	// ---- P1・P2・P6 投稿と一覧 ----
 
@@ -176,6 +130,7 @@ class PostTests extends AuthApiTestSupport {
 	void P3_つないだ絵文字は見た目ではなくcode_pointで数える() throws Exception {
 		assertSaved(createdPost(hana, FAMILY.repeat(10), FAMILY.repeat(100)), FAMILY.repeat(10), FAMILY.repeat(100));
 		db.sql("delete from posts").update();
+		deleteSavedFiles();
 
 		assertInputRefused(FAMILY.repeat(10) + "あ", BODY);
 		assertInputRefused(DISH, FAMILY.repeat(100) + "あ");
@@ -189,14 +144,24 @@ class PostTests extends AuthApiTestSupport {
 	}
 
 	@Test
-	void 感想は改行とタブを入れられそのまま残る() throws Exception {
-		String body = "一行目\n二行目\r\n\r\n四行目\tタブの後";
+	void 感想は改行とタブを入れられ改行はLFにそろえて残る() throws Exception {
+		// ブラウザーは、改行を CRLF にして送る
+		String sent = "一行目\n二行目\r\n\r\n四行目\tタブの後";
+		String body = "一行目\n二行目\n\n四行目\tタブの後";
 
-		JsonNode created = createdPost(hana, DISH, body);
+		JsonNode created = createdPost(hana, DISH, sent);
 
 		assertPost(created, NAME, DISH, body, true);
 		assertPost(postsOf(page(ken, "")).getFirst(), NAME, DISH, body, false);
 		assertSaved(created, DISH, body);
+	}
+
+	@Test
+	void 感想の改行はCRLFで送られても1文字と数える() throws Exception {
+		// LF にそろえると 500 文字ちょうど
+		JsonNode created = createdPost(hana, DISH, "あ\r\n".repeat(249) + "あい");
+
+		assertSaved(created, DISH, "あ\n".repeat(249) + "あい");
 	}
 
 	/** 番号は code point。NUL・タブ・LF・CR・ESC・DEL・NEL。 */
@@ -213,23 +178,28 @@ class PostTests extends AuthApiTestSupport {
 		assertInputRefused(DISH, "甘く" + Character.toString(codePoint) + "できた");
 	}
 
-	@ParameterizedTest
-	@ValueSource(strings = {
-			// 項目が無い・null
-			"{}", "{\"dishName\":\"煮物\"}", "{\"body\":\"感想\"}", "{\"dishName\":null,\"body\":\"感想\"}",
-			"{\"dishName\":\"煮物\",\"body\":null}",
-			// 型が違う
-			"{\"dishName\":123,\"body\":\"感想\"}", "{\"dishName\":\"煮物\",\"body\":123}",
-			"{\"dishName\":true,\"body\":\"感想\"}", "{\"dishName\":\"煮物\",\"body\":false}",
-			"{\"dishName\":[\"煮物\"],\"body\":\"感想\"}", "{\"dishName\":\"煮物\",\"body\":{\"a\":\"感想\"}}",
-			"[]", "\"煮物\"", "null",
-			// 壊れている・空
-			"{\"dishName\":\"煮物\",\"body\":\"感想\"", "{dishName", "" })
-	void 項目が無い時や型が違う時やJSONが壊れている時は断る(String json) throws Exception {
-		HttpResponse<String> response = postRaw(POSTS, json, bearer(hana));
+	@Test
+	void 項目が無い時や送る形が違う時や壊れている時は断る() throws Exception {
+		byte[] whole = form("煮物", "感想").photo(PHOTO).finished();
+		Map<String, HttpResponse<String>> refused = new LinkedHashMap<>();
+		// 項目が無い（写真は付ける）
+		refused.put("料理名と感想が無い", postForm(new Form().photo(PHOTO), bearer(hana)));
+		refused.put("感想が無い", postForm(new Form().text("dishName", "煮物").photo(PHOTO), bearer(hana)));
+		refused.put("料理名が無い", postForm(new Form().text("body", "感想").photo(PHOTO), bearer(hana)));
+		refused.put("何も無い", postForm(new Form(), bearer(hana)));
+		// 壊れている・空
+		refused.put("途中で切れている",
+				postBytes(POSTS, Form.CONTENT_TYPE, form("煮物", "感想").photo(PHOTO).unfinished(), bearer(hana)));
+		refused.put("本文が空", postBytes(POSTS, Form.CONTENT_TYPE, new byte[0], bearer(hana)));
+		refused.put("区切りの文字を名乗らない", postBytes(POSTS, "multipart/form-data", whole, bearer(hana)));
+		refused.forEach((reason, response) -> assertThat(response.statusCode()).as(reason).isEqualTo(400));
 
-		assertThat(response.statusCode()).isEqualTo(400);
-		assertThat(postCount()).isZero();
+		// 前の形（JSON）と、ファイルを送れない形。415 は「その形は受け取らない」の番号
+		assertThat(post(POSTS, Map.of("dishName", "煮物", "body", "感想"), bearer(hana)).statusCode()).isIn(400, 415);
+		assertThat(postBytes(POSTS, "application/x-www-form-urlencoded",
+				"dishName=a&body=b".getBytes(StandardCharsets.UTF_8), bearer(hana))
+			.statusCode()).isIn(400, 415);
+		assertNothingSaved();
 	}
 
 	@Test
@@ -250,35 +220,19 @@ class PostTests extends AuthApiTestSupport {
 	void P4_ログインしていない人や使えないtokenでは読むことも投稿もできない() throws Exception {
 		createdPost(hana, DISH, BODY);
 		int before = postCount();
-		HttpResponse<String> login = login(ID, PASSWORD);
-		Instant now = Instant.now();
-		// 同じ作り方の、期限内の token は通る（下の期限切れが、期限だけの理由で断られると分かる）
-		String handmade = signedToken(userId(ID), now.plusSeconds(600), Base64.getDecoder().decode(tokenKey));
-		assertThat(get(ME, bearer(handmade)).statusCode()).isEqualTo(200);
-		String[] parts = hana.split("\\.");
+		int filesBefore = savedFiles().size();
 
-		Map<String, String[]> refused = new LinkedHashMap<>();
-		refused.put("token が無い", new String[0]);
-		refused.put("でたらめ", bearer("nisemono"));
-		refused.put("Bearer が無い", new String[] { "Authorization", hana });
-		refused.put("期限切れ", bearer(
-				signedToken(userId(ID), now.minusSeconds(5), Base64.getDecoder().decode(tokenKey))));
-		refused.put("別の鍵の署名", bearer(signedToken(userId(ID), now.plusSeconds(600), new byte[32])));
-		refused.put("署名なし", bearer(encode("{\"alg\":\"none\"}") + "." + parts[1] + "."));
-		refused.put("別の人の中身に差し替え", bearer(parts[0] + "." + ken.split("\\.")[1] + "." + parts[2]));
-		refused.put("refresh token", bearer(refreshTokenOf(login)));
-		refused.put("Cookie だけ", new String[] { "Cookie", COOKIE_NAME + "=" + refreshTokenOf(login) });
-
-		for (Map.Entry<String, String[]> entry : refused.entrySet()) {
+		for (Map.Entry<String, String[]> entry : unusableHeaders().entrySet()) {
 			String[] headers = entry.getValue();
 			assertUnauthorized(entry.getKey(), get(POSTS, headers));
 			assertUnauthorized(entry.getKey(), get(POSTS + "?before=" + Long.MAX_VALUE, headers));
 			assertUnauthorized(entry.getKey(), get(ME, headers));
-			assertUnauthorized(entry.getKey(), post(POSTS, Map.of("dishName", DISH, "body", BODY), headers));
+			assertUnauthorized(entry.getKey(), postForm(form(DISH, BODY).photo(PHOTO), headers));
 			// 入力が間違っていても、先にログインを確かめる
-			assertUnauthorized(entry.getKey(), post(POSTS, Map.of(), headers));
+			assertUnauthorized(entry.getKey(), postForm(new Form(), headers));
 		}
 		assertThat(postCount()).isEqualTo(before);
+		assertThat(savedFiles()).hasSize(filesBefore);
 	}
 
 	// ---- P5 他人の名前では投稿できない ----
@@ -286,21 +240,19 @@ class PostTests extends AuthApiTestSupport {
 	@Test
 	void P5_ほかの人の番号や名前を付けて送っても本人の投稿になる() throws Exception {
 		long kenId = userId(OTHER_ID);
-		Map<String, Object> body = new LinkedHashMap<>();
-		body.put("dishName", DISH);
-		body.put("body", BODY);
-		body.put("userId", kenId);
-		body.put("user_id", kenId);
-		body.put("authorId", kenId);
-		body.put("authorName", OTHER_NAME);
-		body.put("id", 999_999_999L);
-		body.put("createdAt", "2001-01-01T00:00:00Z");
-		body.put("mine", false);
+		Form form = form(DISH, BODY).photo(PHOTO)
+			.text("userId", kenId)
+			.text("user_id", kenId)
+			.text("authorId", kenId)
+			.text("authorName", OTHER_NAME)
+			.text("id", 999_999_999L)
+			.text("createdAt", "2001-01-01T00:00:00Z")
+			.text("mine", false);
 
-		HttpResponse<String> response = post(POSTS + "?userId=" + kenId + "&authorName=x", body, bearer(hana));
+		HttpResponse<String> response = postBytes(POSTS + "?userId=" + kenId + "&authorName=x", Form.CONTENT_TYPE,
+				form.finished(), bearer(hana));
 
-		assertThat(response.statusCode()).isEqualTo(201);
-		JsonNode created = JSON.readTree(response.body());
+		JsonNode created = created(response);
 		assertPost(created, NAME, DISH, BODY, true);
 		assertThat(created.get("id").asLong()).isNotEqualTo(999_999_999L);
 		assertThat(createdAtOf(created)).isCloseTo(Instant.now(), within(2, ChronoUnit.MINUTES));
@@ -370,34 +322,22 @@ class PostTests extends AuthApiTestSupport {
 	}
 
 	@Test
-	void 一覧のSQLの回数は投稿が1件でも10件でも変わらない() throws Exception {
-		insertPosts(1);
+	void 一覧のSQLの回数は投稿が1件でも10件でも写真が4枚ずつでも変わらない() throws Exception {
+		insertImages(insertPosts(1).getFirst(), 1);
 		SqlCounter.COUNT.set(0);
-		page(hana, "");
+		assertThat(postsOf(page(hana, ""))).singleElement().satisfies(post -> assertThat(imageIdsOf(post)).hasSize(1));
 		int forOne = SqlCounter.COUNT.get();
 
-		insertPosts(9);
+		db.sql("delete from posts").update();
+		for (long postId : insertPosts(10)) {
+			insertImages(postId, 4);
+		}
 		SqlCounter.COUNT.set(0);
-		assertThat(postsOf(page(hana, ""))).hasSize(10);
+		assertThat(postsOf(page(hana, ""))).hasSize(10).allSatisfy(post -> assertThat(imageIdsOf(post)).hasSize(4));
 
 		// 0 回だと、数えられていないのに成功してしまう
 		assertThat(forOne).isPositive();
 		assertThat(SqlCounter.COUNT.get()).isEqualTo(forOne);
-	}
-
-	/** MyBatis が DB に送る SQL を数える。投稿 1 件ごとに問い合わせる形（N+1）を見つけるため。 */
-	@Intercepts(@Signature(type = StatementHandler.class, method = "prepare",
-			args = { Connection.class, Integer.class }))
-	static class SqlCounter implements Interceptor {
-
-		static final AtomicInteger COUNT = new AtomicInteger();
-
-		@Override
-		public Object intercept(Invocation invocation) throws Throwable {
-			COUNT.incrementAndGet();
-			return invocation.proceed();
-		}
-
 	}
 
 	// ---- GET /api/me ----
@@ -414,15 +354,16 @@ class PostTests extends AuthApiTestSupport {
 	@ParameterizedTest
 	@CsvSource({ "Origin,http://evil.example", "Origin,null", "Sec-Fetch-Site,cross-site", "Sec-Fetch-Site,same-site" })
 	void 外のサイトからはログインしていても読めず投稿もできない(String header, String value) throws Exception {
-		createdPost(hana, DISH, BODY);
+		long imageId = imageIdsOf(createdPost(hana, DISH, BODY)).getFirst();
 		String[] headers = { "Authorization", "Bearer " + hana, header, value };
 
-		for (HttpResponse<String> response : List.of(get(POSTS, headers), get(ME, headers),
-				post(POSTS, Map.of("dishName", DISH, "body", BODY), headers))) {
+		for (HttpResponse<String> response : List.of(get(POSTS, headers), get(ME, headers), get(IMAGES + imageId, headers),
+				postForm(form(DISH, BODY).photo(PHOTO), headers))) {
 			assertThat(response.statusCode()).isEqualTo(403);
 			assertThat(response.body()).isEmpty();
 		}
 		assertThat(postCount()).isOne();
+		assertThat(savedFiles()).hasSize(1);
 	}
 
 	@Test
@@ -430,9 +371,10 @@ class PostTests extends AuthApiTestSupport {
 		String[] headers = { "Authorization", "Bearer " + hana, "Origin", "http://127.0.0.1:5173", "Sec-Fetch-Site",
 				"same-origin" };
 
-		assertThat(post(POSTS, Map.of("dishName", DISH, "body", BODY), headers).statusCode()).isEqualTo(201);
+		JsonNode created = created(postForm(form(DISH, BODY).photo(PHOTO), headers));
 		assertThat(get(POSTS, headers).statusCode()).isEqualTo(200);
 		assertThat(get(ME, headers).statusCode()).isEqualTo(200);
+		assertThat(get(IMAGES + imageIdsOf(created).getFirst(), headers).statusCode()).isEqualTo(200);
 	}
 
 	// ---- ログ ----
@@ -444,7 +386,7 @@ class PostTests extends AuthApiTestSupport {
 		createdPost(hana, DISH, BODY);
 		page(ken, "");
 		assertThat(get(ME, bearer(hana)).statusCode()).isEqualTo(200);
-		assertThat(post(POSTS, Map.of("dishName", "", "body", BODY), bearer(ken)).statusCode()).isEqualTo(400);
+		assertThat(postForm(form("", BODY).photo(PHOTO), bearer(ken)).statusCode()).isEqualTo(400);
 
 		List<JsonNode> lines = requestLines(linesBefore);
 		assertThat(lines).extracting(line -> line.get("status").asInt()).containsExactly(201, 200, 200, 400);
@@ -486,17 +428,15 @@ class PostTests extends AuthApiTestSupport {
 		assertPost(createdPost(hana, dish, body), name, dish, body, true);
 		assertThat(postsOf(page(ken, ""))).hasSize(1);
 		assertMe(get(ME, bearer(hana)), userId(ID), name);
-		// 断る時（長すぎる・制御文字・型違い・壊れた JSON・数字でない before・ログインなし）
-		assertThat(post(POSTS, Map.of("dishName", dish.repeat(10), "body", body.repeat(50)), bearer(hana)).statusCode())
+		// 断る時（長すぎる・制御文字・前の形の JSON・途中で切れた形・数字でない before・ログインなし）
+		assertThat(postForm(form(dish.repeat(10), body.repeat(50)).photo(PHOTO), bearer(hana)).statusCode()).isEqualTo(400);
+		assertThat(postForm(form(dish + "\u0000x", body + "\u0000x").photo(PHOTO), bearer(hana)).statusCode())
 			.isEqualTo(400);
-		assertThat(post(POSTS, Map.of("dishName", dish + "\u0000x", "body", body + "\u0000x"), bearer(hana)).statusCode())
-			.isEqualTo(400);
-		assertThat(postRaw(POSTS, "{\"dishName\":[\"" + dish + "\"],\"body\":\"" + body + "\"}", bearer(hana)).statusCode())
-			.isEqualTo(400);
-		assertThat(postRaw(POSTS, "{\"dishName\":\"" + dish + "\",\"body\":" + body, bearer(hana)).statusCode())
+		assertThat(post(POSTS, Map.of("dishName", dish, "body", body), bearer(hana)).statusCode()).isIn(400, 415);
+		assertThat(postBytes(POSTS, Form.CONTENT_TYPE, form(dish, body).unfinished(), bearer(hana)).statusCode())
 			.isEqualTo(400);
 		assertThat(get(POSTS + "?before=" + dish, bearer(hana)).statusCode()).isEqualTo(400);
-		assertThat(post(POSTS, Map.of("dishName", dish, "body", body)).statusCode()).isEqualTo(401);
+		assertThat(postForm(form(dish, body).photo(PHOTO)).statusCode()).isEqualTo(401);
 
 		assertThat(requestLines(linesBefore)).hasSize(9);
 		assertNotLogged(output, linesBefore, dish, body, name, hana, ken);
@@ -511,7 +451,7 @@ class PostTests extends AuthApiTestSupport {
 		// どの行も断る決まりを一時的に足す。この時の DB の例外の文には、保存しようとした中身がそのまま入る
 		db.sql("alter table posts add constraint test_refuse_all check (false) not valid").update();
 		try {
-			response = post(POSTS, Map.of("dishName", dish, "body", body), bearer(hana));
+			response = postForm(form(dish, body).photo(PHOTO), bearer(hana));
 		}
 		finally {
 			db.sql("alter table posts drop constraint test_refuse_all").update();
@@ -519,7 +459,7 @@ class PostTests extends AuthApiTestSupport {
 
 		assertThat(response.statusCode()).isEqualTo(500);
 		assertThat(response.body()).doesNotContain(dish, body, "Exception", "test_refuse_all");
-		assertThat(postCount()).isZero();
+		assertNothingSaved();
 		// 失敗したこと自体は、だれの呼び出しかと一緒に追える
 		assertThat(eventLines(linesBefore, "failure")).hasSize(1);
 		assertThat(requestLines(linesBefore)).singleElement()
@@ -527,82 +467,7 @@ class PostTests extends AuthApiTestSupport {
 		assertNotLogged(output, linesBefore, dish, body, hana);
 	}
 
-	// ---- API を呼ぶ ----
-
-	private static String[] bearer(String token) {
-		return new String[] { "Authorization", "Bearer " + token };
-	}
-
-	private HttpResponse<String> get(String path, String... headers) throws IOException, InterruptedException {
-		return send(HttpRequest.newBuilder(uri(path)), headers);
-	}
-
-	private JsonNode createdPost(String token, String dishName, String body) throws Exception {
-		HttpResponse<String> response = post(POSTS, Map.of("dishName", dishName, "body", body), bearer(token));
-		assertThat(response.statusCode()).isEqualTo(201);
-		return JSON.readTree(response.body());
-	}
-
-	private JsonNode page(String token, String query) throws Exception {
-		HttpResponse<String> response = get(POSTS + query, bearer(token));
-		assertThat(response.statusCode()).isEqualTo(200);
-		JsonNode page = JSON.readTree(response.body());
-		assertThat(page.propertyNames()).containsExactlyInAnyOrder("posts", "hasMore");
-		return page;
-	}
-
-	/** このアプリの決まり（HS256）で、token を手で作る。期限を自由に決めるため。 */
-	private static String signedToken(long userId, Instant expiresAt, byte[] key) throws Exception {
-		String content = encode("{\"alg\":\"HS256\"}") + "." + encode("{\"sub\":\"" + userId + "\",\"iat\":"
-				+ expiresAt.minusSeconds(900).getEpochSecond() + ",\"exp\":" + expiresAt.getEpochSecond() + "}");
-		Mac mac = Mac.getInstance("HmacSHA256");
-		mac.init(new SecretKeySpec(key, "HmacSHA256"));
-		byte[] signature = mac.doFinal(content.getBytes(StandardCharsets.US_ASCII));
-		return content + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(signature);
-	}
-
-	private static String encode(String json) {
-		return Base64.getUrlEncoder().withoutPadding().encodeToString(json.getBytes(StandardCharsets.UTF_8));
-	}
-
-	// ---- 返事を読む ----
-
-	/** 1 件の形。決めた項目だけで、ログイン ID や利用者の番号などの余分な物は返さない。 */
-	private void assertPost(JsonNode post, String authorName, String dishName, String body, boolean mine) {
-		assertThat(post.propertyNames()).containsExactlyInAnyOrder("id", "authorName", "dishName", "body", "createdAt",
-				"mine");
-		assertThat(post.get("id").isIntegralNumber()).isTrue();
-		assertThat(post.get("authorName").asString()).isEqualTo(authorName);
-		assertThat(post.get("dishName").asString()).isEqualTo(dishName);
-		assertThat(post.get("body").asString()).isEqualTo(body);
-		assertThat(post.get("mine").isBoolean()).isTrue();
-		assertThat(post.get("mine").asBoolean()).as("mine").isEqualTo(mine);
-		createdAtOf(post);
-	}
-
-	/** ISO 8601 の文字として読めなければ失敗する。 */
-	private static Instant createdAtOf(JsonNode post) {
-		assertThat(post.get("createdAt").isString()).isTrue();
-		return OffsetDateTime.parse(post.get("createdAt").asString()).toInstant();
-	}
-
-	private static List<JsonNode> postsOf(JsonNode page) {
-		assertThat(page.get("posts").isArray()).isTrue();
-		List<JsonNode> posts = new ArrayList<>();
-		for (JsonNode post : page.get("posts")) {
-			posts.add(post);
-		}
-		return posts;
-	}
-
-	private static List<Long> idsOf(List<JsonNode> posts) {
-		return posts.stream().map(post -> post.get("id").asLong()).toList();
-	}
-
-	private static boolean hasMore(JsonNode page) {
-		assertThat(page.get("hasMore").isBoolean()).isTrue();
-		return page.get("hasMore").asBoolean();
-	}
+	// ---- 返事と DB を見る ----
 
 	private void assertMe(HttpResponse<String> response, long id, String name) {
 		assertThat(response.statusCode()).isEqualTo(200);
@@ -613,38 +478,12 @@ class PostTests extends AuthApiTestSupport {
 		assertThat(me.get("name").asString()).isEqualTo(name);
 	}
 
-	private void assertUnauthorized(String reason, HttpResponse<String> response) {
-		assertThat(response.statusCode()).as(reason).isEqualTo(401);
-		assertThat(response.body()).as(reason).isEmpty();
-	}
-
+	/** 写真は正しい物を付けるので、断られる理由は文字だけになる。 */
 	private void assertInputRefused(String dishName, String body) throws Exception {
-		HttpResponse<String> response = post(POSTS, Map.of("dishName", dishName, "body", body), bearer(hana));
+		HttpResponse<String> response = postForm(form(dishName, body).photo(PHOTO), bearer(hana));
 
 		assertThat(response.statusCode()).isEqualTo(400);
-		assertThat(postCount()).isZero();
-	}
-
-	// ---- DB を見る・変える ----
-
-	private void rename(String loginId, String name) {
-		assertThat(db.sql("update users set name = ? where login_id = ?").params(name, loginId).update()).isOne();
-	}
-
-	/** はな（架空）さんの投稿を直接入れ、番号を古い順に返す。日時は、番号と逆の順にする。 */
-	private List<Long> insertPosts(int count) {
-		List<Long> ids = new ArrayList<>();
-		for (int i = 1; i <= count; i++) {
-			ids.add(db.sql("""
-					insert into posts (user_id, dish_name, body, created_at)
-					values (?, ?, ?, now() - make_interval(hours => ?)) returning id
-					""").params(userId(ID), "料理" + i, "感想" + i, i).query(Long.class).single());
-		}
-		return ids;
-	}
-
-	private int postCount() {
-		return db.sql("select count(*) from posts").query(Integer.class).single();
+		assertNothingSaved();
 	}
 
 	private long ownerOf(JsonNode post) {
@@ -660,26 +499,6 @@ class PostTests extends AuthApiTestSupport {
 			.query()
 			.singleRow();
 		assertThat(row).containsEntry("dish_name", dishName).containsEntry("body", body);
-	}
-
-	// ---- ログを見る ----
-
-	private List<JsonNode> requestLines(int linesBefore) throws IOException {
-		return eventLines(linesBefore, "request");
-	}
-
-	/** ファイルのログのうち、linesBefore 行より後の、その出来事の行。 */
-	private List<JsonNode> eventLines(int linesBefore, String event) throws IOException {
-		return logLines().stream()
-			.skip(linesBefore)
-			.map(JSON::readTree)
-			.filter(line -> line.has("event") && line.get("event").asString().equals(event))
-			.toList();
-	}
-
-	private void assertNotLogged(CapturedOutput output, int linesBefore, String... words) throws IOException {
-		assertThat(output.getAll()).doesNotContain(words);
-		assertThat(String.join("\n", logLines().stream().skip(linesBefore).toList())).doesNotContain(words);
 	}
 
 }

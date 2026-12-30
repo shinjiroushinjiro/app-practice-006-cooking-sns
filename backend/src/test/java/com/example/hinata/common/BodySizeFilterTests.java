@@ -9,6 +9,8 @@ import java.nio.charset.StandardCharsets;
 
 import com.example.hinata.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -57,6 +59,35 @@ class BodySizeFilterTests {
 		assertRefused(send("Transfer-Encoding: chunked", chunk), 411);
 	}
 
+	// ---- 写真を送る窓口（POST /api/posts）だけ上限が大きい ----
+
+	/** 本文は送らないので、読み込もうとすると返事が来ない。401 が返れば、大きさの確認は通り、ログインの確認で断られたと分かる。 */
+	@Test
+	void 投稿の窓口は16KBを超えても大きさでは断らずログインしていない人は読み込む前に断る() throws IOException {
+		// 5MB の写真 4 枚と、文字の分
+		int fourPhotos = 4 * 5 * 1024 * 1024 + 4 * 1024;
+
+		assertThat(sendHeadOnly("POST /api/posts", fourPhotos)).startsWith("HTTP/1.1 401");
+	}
+
+	@Test
+	void 投稿の窓口も写真4枚分を大きく超える本文は読み込む前に断る() throws IOException {
+		assertRefused(sendHeadOnly("POST /api/posts", 25_000_000), 413);
+	}
+
+	@Test
+	void 投稿の窓口も大きさを名乗らない本文は断る() throws IOException {
+		assertRefused(send("POST /api/posts", "multipart/form-data; boundary=x", "Transfer-Encoding: chunked",
+				"5\r\n--x--\r\n0\r\n\r\n"), 411);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "POST /api/auth/login", "POST /api/auth/refresh", "PUT /api/posts", "GET /api/posts",
+			"POST /api/posts/1", "POST /api/posts/1/comments", "POST /api/postsx", "POST /api/images/1", "PUT /api/me" })
+	void 投稿のほかの窓口の上限は16KBのまま(String target) throws IOException {
+		assertRefused(sendHeadOnly(target, MAX_BYTES + 1), 413);
+	}
+
 	private void assertRefused(String response, int status) {
 		assertThat(response).startsWith("HTTP/1.1 " + status).doesNotContain(REACHED);
 		// 断った返事にも、守りの指示を付ける
@@ -69,8 +100,17 @@ class BodySizeFilterTests {
 	}
 
 	private String send(String sizeHeader, String body) throws IOException {
-		String request = "POST /api/auth/register HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\n"
-				+ sizeHeader + "\r\nConnection: close\r\n\r\n" + body;
+		return send("POST /api/auth/register", "application/json", sizeHeader, body);
+	}
+
+	/** 大きさを名乗るだけで、本文は送らない。 */
+	private String sendHeadOnly(String target, int bytes) throws IOException {
+		return send(target, "multipart/form-data; boundary=x", "Content-Length: " + bytes, "");
+	}
+
+	private String send(String target, String contentType, String sizeHeader, String body) throws IOException {
+		String request = target + " HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: " + contentType + "\r\n" + sizeHeader
+				+ "\r\nConnection: close\r\n\r\n" + body;
 		try (Socket socket = new Socket("127.0.0.1", port)) {
 			socket.setSoTimeout(5_000);
 			socket.getOutputStream().write(request.getBytes(StandardCharsets.UTF_8));
