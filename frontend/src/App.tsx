@@ -17,6 +17,11 @@ function App() {
     setScreen('home')
   }
 
+  function leave() {
+    setAccessToken(null)
+    setScreen('login')
+  }
+
   function apply(result: RefreshResult) {
     if (result.status === 'logged_in') {
       enter(result.accessToken)
@@ -41,7 +46,7 @@ function App() {
     case 'register':
       return <RegisterPage onRegistered={enter} onLogin={() => setScreen('login')} />
     case 'home':
-      return <HomePage />
+      return <HomePage onLoggedOut={leave} />
     default:
       return <LoadingPage failed={screen === 'unreachable'} onRetry={retry} />
   }

@@ -62,7 +62,7 @@ class SecurityConfigTests {
 
 	@ParameterizedTest
 	@CsvSource({ "GET,/api/closed-test", "POST,/api/closed-test", "PUT,/api/closed-test", "DELETE,/api/closed-test",
-			"GET,/api/none", "GET,/", "GET,/error", "GET,/login", "POST,/login", "GET,/logout", "POST,/logout" })
+			"GET,/api/none", "GET,/", "GET,/error", "GET,/login", "POST,/login", "GET,/logout", "POST,/logout", "GET,/api/auth/logout" })
 	void ログインしていない人はどの窓口も401で断る(String method, String path) throws Exception {
 		assertRefused(send(method, path));
 	}

@@ -8,6 +8,8 @@ import java.time.Instant;
 import java.util.HexFormat;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -31,6 +33,8 @@ public class RefreshTokenService {
 	static final String COOKIE_NAME = "refresh_token";
 
 	private static final Duration VALID_FOR = Duration.ofDays(30);
+
+	private static final Logger log = LoggerFactory.getLogger(RefreshTokenService.class);
 
 	private final JwtEncoder encoder;
 
@@ -63,14 +67,34 @@ public class RefreshTokenService {
 		return (token == null) ? null : tokens.findUsableUserId(hash(token));
 	}
 
+	/** この token だけを使えなくする（ほかの端末は、そのまま）。 */
+	public void revoke(String token) {
+		if (token == null) {
+			return;
+		}
+		Long userId = tokens.revoke(hash(token));
+		if (userId != null) {
+			log.atInfo().addKeyValue("event", "logout").addKeyValue("userId", userId).log("ログアウトした 番号={}", userId);
+		}
+	}
+
 	/** token を入れる Cookie。JavaScript から読めず、外のサイトからのリクエストには付かない。 */
 	static ResponseCookie cookie(String token) {
-		return ResponseCookie.from(COOKIE_NAME, token)
+		return cookie(token, VALID_FOR);
+	}
+
+	/** ブラウザーの中の Cookie を消す指示。 */
+	static ResponseCookie expiredCookie() {
+		return cookie("", Duration.ZERO);
+	}
+
+	private static ResponseCookie cookie(String value, Duration maxAge) {
+		return ResponseCookie.from(COOKIE_NAME, value)
 			.httpOnly(true)
 			.secure(true)
 			.sameSite("Strict")
 			.path("/api/auth")
-			.maxAge(VALID_FOR)
+			.maxAge(maxAge)
 			.build();
 	}
 

@@ -2,6 +2,7 @@ package com.example.hinata.auth;
 
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Options;
 import org.apache.ibatis.annotations.Select;
 
 /** refresh token の記録に読み書きする役。 */
@@ -25,5 +26,17 @@ public interface RefreshTokenMapper {
 				and not u.is_suspended
 			""")
 	Long findUsableUserId(String tokenHash);
+
+	/** 記録を無効にして、利用者の番号を返す。記録が無いか、すでに無効なら null。 */
+	// 書き換える SQL なので、前の結果を覚えておく仕組み（cache）を使わせない
+	@Options(flushCache = Options.FlushCachePolicy.TRUE, useCache = false)
+	@Select("""
+			update refresh_tokens
+			set revoked_at = now()
+			where token_hash = #{tokenHash}
+				and revoked_at is null
+			returning user_id
+			""")
+	Long revoke(String tokenHash);
 
 }

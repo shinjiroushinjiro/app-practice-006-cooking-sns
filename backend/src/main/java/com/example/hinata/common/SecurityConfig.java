@@ -33,7 +33,8 @@ public class SecurityConfig {
 				// 失敗した時に、サーバーが中でエラーの返事を作る動き。閉じると、500 や 404 が 401 に化ける
 				.dispatcherTypeMatchers(DispatcherType.ERROR)
 				.permitAll()
-				.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/refresh")
+				.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/refresh",
+						"/api/auth/logout")
 				.permitAll()
 				.anyRequest()
 				.authenticated())
