@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.boot.webmvc.error.ErrorAttributes;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -30,6 +31,9 @@ public class RequestLogFilter extends OncePerRequestFilter {
 	private static final Logger log = LoggerFactory.getLogger(RequestLogFilter.class);
 
 	private static final String REQUEST_ID = "requestId";
+
+	/** ログインした人の番号を入れる、呼び出しの属性の名前（UserIdForLog が入れる）。 */
+	static final String USER_ID = "com.example.hinata.userId";
 
 	private static final String OWN_PACKAGE = "com.example.hinata.";
 
@@ -82,13 +86,19 @@ public class RequestLogFilter extends OncePerRequestFilter {
 		}
 		String method = KNOWN_METHODS.contains(request.getMethod()) ? request.getMethod() : "OTHER";
 		String route = route(request);
-		log.atInfo()
+		LoggingEventBuilder line = log.atInfo()
 			.addKeyValue("event", "request")
 			.addKeyValue("method", method)
 			.addKeyValue("route", route)
 			.addKeyValue("status", status)
-			.addKeyValue("durationMs", durationMs)
-			.log("呼び出し 方法={} 窓口={} 結果={} 時間={}ms", method, route, status, durationMs);
+			.addKeyValue("durationMs", durationMs);
+		Object userId = request.getAttribute(USER_ID);
+		String who = "";
+		if (userId != null) {
+			line = line.addKeyValue("userId", userId);
+			who = " 番号=" + userId;
+		}
+		line.log("呼び出し 方法={} 窓口={} 結果={} 時間={}ms{}", method, route, status, durationMs, who);
 	}
 
 	/** 例外の文は書かず、種類と起きた場所だけを残す。 */
