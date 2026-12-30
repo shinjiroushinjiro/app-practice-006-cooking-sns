@@ -104,7 +104,7 @@ export function RegisterPage({ onRegistered }: { onRegistered: (accessToken: str
 
   return (
     <main className="entry">
-      <img className="entry-logo" src={logo} width={95} height={120} alt="ひなた料理教室（架空）" />
+      <img className="entry-logo" src={logo} width={104} height={120} alt="ひなた料理教室（架空）" />
       <p className="entry-manners">人を傷つける言葉に気をつけましょう</p>
       <h1>登録</h1>
       <form ref={formRef} onSubmit={submit} noValidate>
