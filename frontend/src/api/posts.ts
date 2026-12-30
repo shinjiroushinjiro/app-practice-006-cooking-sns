@@ -1,4 +1,4 @@
-import { authFetch } from './session.ts'
+import { authFetch, renewAccessToken } from './session.ts'
 
 export type Post = {
   id: number
@@ -51,6 +51,10 @@ export async function createPost(input: PostInput, photos: Blob[]): Promise<Crea
     form.append('dishName', input.dishName)
     form.append('body', input.body)
     photos.forEach((photo) => form.append('photos', photo, 'photo.jpg'))
+    // 書いている間に access token が切れていても、写真を送る前に気づけるようにする
+    if ((await renewAccessToken()) === 'logged_out') {
+      return 'logged_out'
+    }
     const response = await authFetch('/api/posts', { method: 'POST', body: form }, UPLOAD_TIMEOUT_MS)
     if (response === 'logged_out') {
       return 'logged_out'

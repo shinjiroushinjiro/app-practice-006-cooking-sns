@@ -11,6 +11,22 @@ export function setAccessToken(token: string | null) {
 }
 
 /**
+ * access token を出し直す。refresh token が使えない時は 'logged_out'。つながらない時は例外になる。
+ * 大きい本文を送る前にも呼ぶ。API は本文を読まずに 401 で断るので、返事が画面に届かず、通信の失敗になることがあるため。
+ */
+export async function renewAccessToken(): Promise<'renewed' | 'logged_out'> {
+  const renewed = await refresh()
+  if (renewed.status === 'logged_out') {
+    return 'logged_out'
+  }
+  if (renewed.status === 'unreachable') {
+    throw new Error('unreachable')
+  }
+  accessToken = renewed.accessToken
+  return 'renewed'
+}
+
+/**
  * ログインした人の API を呼ぶ。access token は 15 分で切れるので、401 の時は 1 回だけ出し直して、もう一度呼ぶ。
  * refresh token も使えない時は 'logged_out'。つながらない時は例外になる。
  */
@@ -29,13 +45,5 @@ export async function authFetch(
   if (response.status !== 401) {
     return response
   }
-  const renewed = await refresh()
-  if (renewed.status === 'logged_out') {
-    return 'logged_out'
-  }
-  if (renewed.status === 'unreachable') {
-    throw new Error('unreachable')
-  }
-  accessToken = renewed.accessToken
-  return send()
+  return (await renewAccessToken()) === 'logged_out' ? 'logged_out' : send()
 }
