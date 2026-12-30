@@ -537,7 +537,7 @@ app-practice-006-cooking-sns/
 | `PostCard` | 投稿 1 件 | 一覧・プロフィール・保存した料理 |
 | `PhotoSlider` | 写真と左右の矢印 | `PostCard` の中 |
 | `StampButtons` | スタンプ 3 つと数 | `PostCard` の中 |
-| `ConfirmDialog` | 「消しますか？」の確認の窓 | 投稿・コメントを消す時 |
+| `ConfirmDialog` | 「消しますか？」の確認の窓 | 投稿・コメントを消す時、ログアウト |
 
 画面（`pages/`）: ログイン、登録、一覧、投稿する・直す、投稿の詳細（コメント）、プロフィール、お知らせ。
 
