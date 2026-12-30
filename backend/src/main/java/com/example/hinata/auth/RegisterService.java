@@ -19,17 +19,20 @@ public class RegisterService {
 
 	private final AccessTokenService accessTokens;
 
+	private final RefreshTokenService refreshTokens;
+
 	public RegisterService(InviteCodeService inviteCodes, UserMapper users, PasswordEncoder passwordEncoder,
-			AccessTokenService accessTokens) {
+			AccessTokenService accessTokens, RefreshTokenService refreshTokens) {
 		this.inviteCodes = inviteCodes;
 		this.users = users;
 		this.passwordEncoder = passwordEncoder;
 		this.accessTokens = accessTokens;
+		this.refreshTokens = refreshTokens;
 	}
 
-	/** 登録して、すぐに使える短い札を返す。札を作れなかった時は、登録も無かったことにする。 */
+	/** 登録して、すぐに使える 2 つの token を返す。作れなかった時は、登録も無かったことにする。 */
 	@Transactional
-	public Registered register(RegisterRequest request) {
+	public RegisteredSession register(RegisterRequest request) {
 		// 招待コードを先に確かめる。コードを持たない人に、だれの ID があるかを教えないため
 		if (!inviteCodes.isUsable(request.inviteCode())) {
 			throw new RegisterRefusedException(Reason.INVITE_CODE_UNUSABLE);
@@ -40,7 +43,17 @@ public class RegisterService {
 		if (userId == null) {
 			throw new RegisterRefusedException(Reason.LOGIN_ID_TAKEN);
 		}
-		return new Registered(userId, accessTokens.create(userId));
+		Registered registered = new Registered(userId, accessTokens.create(userId));
+		return new RegisteredSession(registered, refreshTokens.issue(userId));
+	}
+
+	public record RegisteredSession(Registered registered, String refreshToken) {
+
+		@Override
+		public String toString() {
+			return "RegisteredSession[" + registered + ", refreshToken=(隠した)]";
+		}
+
 	}
 
 	/** 登録できた人の番号と、短い札。うっかり記録に書いても札が出ないように、文字にした時は隠す。 */

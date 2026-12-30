@@ -12,7 +12,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
@@ -55,7 +61,13 @@ public class AuthConfig {
 	JwtDecoder jwtDecoder(SecretKey tokenKey) {
 		NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(tokenKey).macAlgorithm(MacAlgorithm.HS256).build();
 		// 部品の初めの設定は、期限の後も 1 分通す。作る側も確かめる側も同じサーバーなので、15 分ちょうどで切る
-		decoder.setJwtValidator(new JwtTimestampValidator(Duration.ZERO));
+		// refresh token も同じ鍵で署名するので、access token の代わりに使われないように断る
+		OAuth2TokenValidator<Jwt> notRefresh = jwt -> RefreshTokenService.USE_REFRESH
+			.equals(jwt.getClaimAsString(RefreshTokenService.USE_CLAIM))
+					? OAuth2TokenValidatorResult.failure(new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN))
+					: OAuth2TokenValidatorResult.success();
+		decoder.setJwtValidator(
+				new DelegatingOAuth2TokenValidator<>(new JwtTimestampValidator(Duration.ZERO), notRefresh));
 		return decoder;
 	}
 

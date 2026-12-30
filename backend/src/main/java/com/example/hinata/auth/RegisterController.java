@@ -5,9 +5,11 @@ import java.util.stream.Collectors;
 
 import com.example.hinata.auth.RegisterRefusedException.Reason;
 import com.example.hinata.auth.RegisterService.Registered;
+import com.example.hinata.auth.RegisterService.RegisteredSession;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -15,7 +17,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** 登録の窓口。ログインしていない人も使える（SecurityConfig で開けている）。 */
@@ -31,14 +32,16 @@ public class RegisterController {
 	}
 
 	@PostMapping("/api/auth/register")
-	@ResponseStatus(HttpStatus.CREATED)
-	RegisterResponse register(@Valid @RequestBody RegisterRequest request) {
-		Registered registered = service.register(request);
+	ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
+		RegisteredSession session = service.register(request);
+		Registered registered = session.registered();
 		log.atInfo()
 			.addKeyValue("event", "user_registered")
 			.addKeyValue("userId", registered.userId())
 			.log("利用者を登録した 番号={}", registered.userId());
-		return new RegisterResponse(registered.accessToken());
+		return ResponseEntity.status(HttpStatus.CREATED)
+			.header(HttpHeaders.SET_COOKIE, RefreshTokenService.cookie(session.refreshToken()).toString())
+			.body(new RegisterResponse(registered.accessToken()));
 	}
 
 	@ExceptionHandler
