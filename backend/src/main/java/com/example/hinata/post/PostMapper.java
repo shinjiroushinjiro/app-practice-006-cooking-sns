@@ -6,7 +6,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 
-/** 投稿の表に読み書きする役。名前は join で一緒に読む（1 件ごとに問い合わせない）。 */
+/** 投稿と写真の表に読み書きする役。名前は join で一緒に読む（1 件ごとに問い合わせない）。 */
 @Mapper
 public interface PostMapper {
 
@@ -21,7 +21,7 @@ public interface PostMapper {
 			from added a
 			join users u on u.id = a.user_id
 			""", affectData = true)
-	Post insert(long userId, String dishName, String body);
+	Row insert(long userId, String dishName, String body);
 
 	/** before より番号の小さい投稿を、新しい順に。mine は、見ている人（viewerId）の投稿かどうか。 */
 	@Select("""
@@ -32,16 +32,41 @@ public interface PostMapper {
 			order by p.id desc
 			limit #{limit}
 			""")
-	List<Post> findBefore(long viewerId, long before, int limit);
+	List<Row> findBefore(long viewerId, long before, int limit);
 
-	/** 返事の 1 件。項目の順は、上の SQL の列の順と同じにする。 */
-	record Post(long id, String authorName, String dishName, String body, OffsetDateTime createdAt, boolean mine) {
+	/** 写真の行を足して、番号を返す。 */
+	@Select(value = """
+			insert into post_images (post_id, path, position)
+			values (#{postId}, #{path}, #{position})
+			returning id
+			""", affectData = true)
+	long insertImage(long postId, String path, int position);
+
+	/** 何件分でも 1 回で読む。 */
+	@Select("""
+			<script>
+			select id, post_id from post_images
+			where post_id in
+			<foreach collection="postIds" item="postId" open="(" separator="," close=")">#{postId}</foreach>
+			order by post_id, position
+			</script>
+			""")
+	List<Image> findImages(List<Long> postIds);
+
+	@Select("select path from post_images where id = #{id}")
+	String findImagePath(long id);
+
+	/** 投稿の 1 行。項目の順は、上の SQL の列の順と同じにする。 */
+	record Row(long id, String authorName, String dishName, String body, OffsetDateTime createdAt, boolean mine) {
 
 		@Override
 		public String toString() {
-			return "Post[id=" + id + "]";
+			return "Row[id=" + id + "]";
 		}
 
+	}
+
+	record Image(long id, long postId) {
 	}
 
 }

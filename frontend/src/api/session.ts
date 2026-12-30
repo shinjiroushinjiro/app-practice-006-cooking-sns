@@ -14,12 +14,16 @@ export function setAccessToken(token: string | null) {
  * ログインした人の API を呼ぶ。access token は 15 分で切れるので、401 の時は 1 回だけ出し直して、もう一度呼ぶ。
  * refresh token も使えない時は 'logged_out'。つながらない時は例外になる。
  */
-export async function authFetch(path: string, init: RequestInit = {}): Promise<Response | 'logged_out'> {
+export async function authFetch(
+  path: string,
+  init: RequestInit = {},
+  timeoutMs = TIMEOUT_MS,
+): Promise<Response | 'logged_out'> {
   const send = () =>
     fetch(path, {
       ...init,
       headers: { ...init.headers, Authorization: `Bearer ${accessToken}` },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     })
   const response = await send()
   if (response.status !== 401) {

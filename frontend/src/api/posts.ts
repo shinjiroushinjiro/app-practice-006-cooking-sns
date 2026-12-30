@@ -7,7 +7,12 @@ export type Post = {
   body: string
   createdAt: string
   mine: boolean
+  /** 写真の番号。並ぶ順 */
+  imageIds: number[]
 }
+
+/** 写真を送る時は、遅い回線でも終わるように、長めに待つ */
+const UPLOAD_TIMEOUT_MS = 60_000
 
 export type PostInput = {
   dishName: string
@@ -39,22 +44,36 @@ export async function getPosts(before?: number): Promise<PageResult> {
   }
 }
 
-export async function createPost(input: PostInput): Promise<CreateResult> {
+export async function createPost(input: PostInput, photos: Blob[]): Promise<CreateResult> {
   try {
-    const response = await authFetch('/api/posts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-    })
+    // 文字と写真を一度に送る。Content-Type は、ブラウザーが区切りと一緒に付ける
+    const form = new FormData()
+    form.append('dishName', input.dishName)
+    form.append('body', input.body)
+    photos.forEach((photo) => form.append('photos', photo, 'photo.jpg'))
+    const response = await authFetch('/api/posts', { method: 'POST', body: form }, UPLOAD_TIMEOUT_MS)
     if (response === 'logged_out') {
       return 'logged_out'
     }
     if (response.status === 201) {
       return 'created'
     }
-    return response.status === 400 ? 'refused' : 'unknown'
+    return response.status === 400 || response.status === 413 ? 'refused' : 'unknown'
   } catch {
     return 'unknown'
+  }
+}
+
+/** 写真を読む。<img> は access token を付けられないので、ここで取ってから表示する。読めない時は null */
+export async function getImage(id: number): Promise<Blob | null> {
+  try {
+    const response = await authFetch(`/api/images/${id}`)
+    if (response === 'logged_out' || response.status !== 200) {
+      return null
+    }
+    return await response.blob()
+  } catch {
+    return null
   }
 }
 

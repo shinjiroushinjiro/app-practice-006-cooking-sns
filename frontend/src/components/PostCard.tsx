@@ -1,4 +1,5 @@
 import type { Post } from '../api/posts.ts'
+import { PhotoSlider } from './PhotoSlider.tsx'
 
 const yearFormat = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric' })
 const dayFormat = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric' })
@@ -18,6 +19,7 @@ export function PostCard({ post }: { post: Post }) {
         <span className="card-name">{post.authorName}</span>
         <time dateTime={post.createdAt}>{dateText(post.createdAt)}</time>
       </div>
+      {post.imageIds.length > 0 && <PhotoSlider imageIds={post.imageIds} dishName={post.dishName} />}
       <h2 className="card-dish">{post.dishName}</h2>
       <p className="card-body">{post.body}</p>
     </article>

@@ -20,6 +20,9 @@ playwright-report/
 *.log
 logs/
 
+# 投稿された写真の置き場（利用者の写真は載せない）
+uploads/
+
 # 見本の画像（載せる前にユーザーに確認する。くわしくは docs/later.md）
 /pictures/
 
