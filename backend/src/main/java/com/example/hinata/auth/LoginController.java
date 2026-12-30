@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** ログインと refresh の窓口。ログインしていない人も呼べる（SecurityConfig で開けている）。 */
+/** ログイン・refresh・ログアウトの窓口。ログインしていない人も呼べる（SecurityConfig で開けている）。 */
 @RestController
 public class LoginController {
 
@@ -46,6 +46,19 @@ public class LoginController {
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
 		}
 		return ResponseEntity.ok(new TokenResponse(accessTokens.create(userId)));
+	}
+
+	/**
+	 * この端末の refresh token を無効にして、Cookie を消す。Cookie が無くても成功にする（二度押しのため）。
+	 * 無効にできなかった時は 500 になり、Cookie は残る。
+	 */
+	@PostMapping("/api/auth/logout")
+	ResponseEntity<Void> logout(
+			@CookieValue(name = RefreshTokenService.COOKIE_NAME, required = false) String refreshToken) {
+		refreshTokens.revoke(refreshToken);
+		return ResponseEntity.noContent()
+			.header(HttpHeaders.SET_COOKIE, RefreshTokenService.expiredCookie().toString())
+			.build();
 	}
 
 	@ExceptionHandler

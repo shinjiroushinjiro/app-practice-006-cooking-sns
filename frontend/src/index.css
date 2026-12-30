@@ -81,6 +81,53 @@ input:focus-visible {
   cursor: default;
 }
 
+/* 確認の窓 */
+.dialog {
+  width: calc(100% - 32px);
+  max-width: 360px;
+  padding: 24px 16px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--brown);
+  background: #fff;
+  text-align: center;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.dialog h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.dialog .button-primary {
+  margin-top: 16px;
+}
+
+/* 「やめる」は、大事なボタンから離す */
+.dialog .button-link {
+  margin-top: 24px;
+}
+
+.home-logout {
+  max-width: 480px;
+  margin: 48px auto 0;
+}
+
+/* 下線の文字は、押せない間もボタンの形にしない */
+.dialog .button-link:disabled {
+  border-color: transparent;
+  background: none;
+  opacity: 0.5;
+}
+
+/* 文の中の改行で折り返す */
+.dialog .error {
+  white-space: pre-line;
+}
+
 /* 見出し付きの入力欄 */
 .field {
   margin-top: 16px;

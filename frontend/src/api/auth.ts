@@ -69,6 +69,16 @@ export async function refresh(): Promise<RefreshResult> {
   }
 }
 
+/** ログアウトの API を呼ぶ。できなかった時は false（Cookie が残るので、ログインしたまま）。 */
+export async function logout(): Promise<boolean> {
+  try {
+    const response = await fetch('/api/auth/logout', { method: 'POST', signal: AbortSignal.timeout(TIMEOUT_MS) })
+    return response.status === 204
+  } catch {
+    return false
+  }
+}
+
 /** 登録の窓口を呼ぶ。失敗した時は、画面が文を選べるように、理由の名前だけを返す。 */
 export async function register(input: RegisterInput): Promise<RegisterResult> {
   try {
