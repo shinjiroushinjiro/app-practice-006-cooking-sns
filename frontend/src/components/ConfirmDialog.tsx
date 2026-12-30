@@ -5,6 +5,7 @@ type Props = {
   title: string
   message: string
   confirmLabel: string
+  cancelLabel?: string
   /** 送っている間は true。二度押しできなくする */
   busy: boolean
   failure: string | null
@@ -13,7 +14,8 @@ type Props = {
 }
 
 /** 「〜しますか？」の確認の窓。開いている間は、後ろの画面を触れない。 */
-export function ConfirmDialog({ title, message, confirmLabel, busy, failure, onConfirm, onCancel }: Props) {
+export function ConfirmDialog(props: Props) {
+  const { title, message, confirmLabel, cancelLabel = 'やめる', busy, failure, onConfirm, onCancel } = props
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -51,7 +53,7 @@ export function ConfirmDialog({ title, message, confirmLabel, busy, failure, onC
         {busy ? '送っています…' : confirmLabel}
       </Button>
       <Button look="link" disabled={busy} onClick={onCancel}>
-        やめる
+        {cancelLabel}
       </Button>
     </dialog>
   )
