@@ -2,6 +2,7 @@ import { useRef, useState, type SubmitEvent } from 'react'
 import { login, type LoginInput } from '../api/auth.ts'
 import { Button } from '../components/Button.tsx'
 import { EntryHeader } from '../components/EntryHeader.tsx'
+import { PasswordToggle } from '../components/PasswordToggle.tsx'
 import { TextField } from '../components/TextField.tsx'
 import { tidy } from './registerRules.ts'
 
@@ -78,7 +79,7 @@ export function LoginPage({ onLoggedIn, onRegister }: Props) {
   return (
     <main className="entry">
       <EntryHeader />
-      <h1>ログイン</h1>
+      <h1>ログイン画面</h1>
       <form ref={formRef} onSubmit={submit} noValidate>
         <TextField label="ログイン ID" hint="登録の時に決めた、半角の英数字" autoComplete="username" {...fieldProps('loginId')} />
         <TextField
@@ -88,9 +89,7 @@ export function LoginPage({ onLoggedIn, onRegister }: Props) {
           autoComplete="current-password"
           {...fieldProps('password')}
         />
-        <Button onClick={() => setPasswordShown(!passwordShown)}>
-          {passwordShown ? 'パスワードを隠す' : 'パスワードを表示'}
-        </Button>
+        <PasswordToggle shown={passwordShown} onChange={setPasswordShown} />
         {failure && (
           <p className="error entry-failure" role="alert">
             {failure}
