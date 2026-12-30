@@ -5,7 +5,7 @@ import { EntryHeader } from '../components/EntryHeader.tsx'
 export function LoadingPage({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
   return (
     <main className="entry">
-      <EntryHeader />
+      <EntryHeader showManners />
       {failed ? (
         <>
           <p className="error entry-failure" role="alert">

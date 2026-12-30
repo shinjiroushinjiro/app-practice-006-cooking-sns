@@ -2,6 +2,7 @@ import { useRef, useState, type SubmitEvent } from 'react'
 import { register, type RegisterInput } from '../api/auth.ts'
 import { Button } from '../components/Button.tsx'
 import { EntryHeader } from '../components/EntryHeader.tsx'
+import { PasswordToggle } from '../components/PasswordToggle.tsx'
 import { TextField } from '../components/TextField.tsx'
 import { fieldNames, findProblem, tidy, type FieldName } from './registerRules.ts'
 
@@ -146,9 +147,7 @@ export function RegisterPage({ onRegistered, onLogin }: Props) {
           spellCheck={false}
           {...fieldProps('password')}
         />
-        <Button onClick={() => setPasswordShown(!passwordShown)}>
-          {passwordShown ? 'パスワードを隠す' : 'パスワードを表示'}
-        </Button>
+        <PasswordToggle shown={passwordShown} onChange={setPasswordShown} />
         {failure && (
           <p className="error entry-failure" role="alert">
             {failure}

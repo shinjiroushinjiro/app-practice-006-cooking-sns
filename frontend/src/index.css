@@ -4,7 +4,7 @@
   --brown: #4a2a12;
   --cream: #fff3df;
   --button-line: #e8d5bc;
-  --field-line: #a98b66;
+  --field-line: #8a6a4a;
   --red: #b3261e;
 }
 
@@ -32,7 +32,7 @@ p {
 }
 
 h1 {
-  font-size: 20px;
+  font-size: 24px;
 }
 
 button,
@@ -60,7 +60,7 @@ input:focus-visible {
 }
 
 .button-primary {
-  min-height: 56px;
+  min-height: 64px;
   border-color: var(--orange);
   background: var(--orange);
   font-size: 20px;
@@ -70,6 +70,8 @@ input:focus-visible {
 .button-link {
   border-color: transparent;
   background: none;
+  font-size: 18px;
+  font-weight: 700;
   text-decoration: underline;
 }
 
@@ -81,20 +83,22 @@ input:focus-visible {
 
 /* 見出し付きの入力欄 */
 .field {
-  margin-top: 20px;
+  margin-top: 16px;
 }
 
 .field label {
+  font-size: 18px;
   font-weight: 700;
 }
 
 .field input {
   display: block;
   width: 100%;
-  min-height: 48px;
-  margin-top: 8px;
+  min-height: 56px;
+  margin-top: 4px;
   padding: 0 12px;
-  border: 1px solid var(--field-line);
+  font-size: 18px;
+  border: 2px solid var(--field-line);
   border-radius: 12px;
   background: #fff;
 }
@@ -115,24 +119,54 @@ input:focus-visible {
   margin: 0 auto;
 }
 
-/* ロゴの白い所を、クリーム色の背景になじませる */
-.entry-logo {
-  display: block;
-  margin: 0 auto;
-  mix-blend-mode: multiply;
+/* ロゴは白い丸にのせて、クリーム色の背景に埋もれないようにする */
+.logo-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 208px;
+  height: 208px;
+  margin: 0 auto 16px;
+  border: 1px solid var(--field-line);
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* 画面が低いスマホでは、大事なボタンが隠れないように小さくする */
+@media (max-height: 740px) {
+  .logo-circle {
+    width: 176px;
+    height: 176px;
+  }
+
+  .logo-circle img {
+    width: 104px;
+    height: 120px;
+  }
 }
 
 .entry-manners {
-  margin: 12px 0 24px;
+  margin-bottom: 24px;
   text-align: center;
 }
 
-.entry .field + .button {
+.password-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
   margin-top: 8px;
 }
 
+.password-toggle input {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--brown);
+}
+
 .entry .button-primary {
-  margin-top: 28px;
+  margin-top: 16px;
 }
 
 .entry .entry-failure {
