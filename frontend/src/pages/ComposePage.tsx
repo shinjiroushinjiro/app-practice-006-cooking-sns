@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
-import { createPost, getPosts, type CreateResult, type PostInput } from '../api/posts.ts'
+import { useBlocker } from 'react-router'
+import { createPost,getPosts, type CreateResult, type PostInput } from '../api/posts.ts'
 import { Button } from '../components/Button.tsx'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { MAX_PHOTOS, PhotoPicker, type PickedPhoto } from '../components/PhotoPicker.tsx'
@@ -14,8 +15,10 @@ type Errors = Partial<Record<keyof PostInput, string>>
 type Props = {
   /** この画面を開いた時の、一番新しい投稿の番号 */
   newestId: number
-  onPosted: () => void
-  onBack: () => void
+  /** ログインが切れて、この画面を隠している */
+  expired: boolean
+  /** 前の画面へ戻る。書きかけがある時は、下の確認の窓で止める */
+  onClose: () => void
   onExpired: () => void
 }
 
@@ -36,12 +39,11 @@ function check(input: PostInput): Errors {
 }
 
 /** 料理を載せる画面 */
-export function ComposePage({ newestId, onPosted, onBack, onExpired }: Props) {
+export function ComposePage({ newestId, expired, onClose, onExpired }: Props) {
   const [input, setInput] = useState<PostInput>({ dishName: '', body: '' })
   const [errors, setErrors] = useState<Errors>({})
   const [failure, setFailure] = useState('')
   const [sending, setSending] = useState(false)
-  const [asking, setAsking] = useState(false)
   // 前の送信が、載ったかどうか分からないまま終わった
   const [unsure, setUnsure] = useState(false)
   const [photos, setPhotos] = useState<PickedPhoto[]>([])
@@ -57,6 +59,19 @@ export function ComposePage({ newestId, onPosted, onBack, onExpired }: Props) {
     photosRef.current = photos
   }, [photos])
   useEffect(() => () => photosRef.current.forEach((photo) => URL.revokeObjectURL(photo.url)), [])
+
+  // 書きかけがある時は、「やめる」もブラウザーの「戻る」も、いったん止める。投稿できた後は止めない
+  const posted = useRef(false)
+  const dirty = input.dishName.trim() !== '' || input.body.trim() !== '' || photos.length > 0
+  const blocker = useBlocker(() => dirty && !posted.current)
+  // 送っている間と、ログインの欄を出している間は、聞かずにこの画面に残る
+  // （隠れた画面で確認の窓を開くと、見えないまま、何も押せなくなる）
+  const asking = blocker.state === 'blocked' && !sending && !expired
+  useEffect(() => {
+    if (blocker.state === 'blocked' && (sending || expired)) {
+      blocker.reset()
+    }
+  }, [blocker, sending, expired])
 
   async function pick(files: File[]) {
     setPreparing(true)
@@ -138,7 +153,8 @@ export function ComposePage({ newestId, onPosted, onBack, onExpired }: Props) {
       result = before === 'yes' ? 'created' : before
     }
     if (result === 'created' || (result === 'unknown' && (await alreadyPosted(sent)) === 'yes')) {
-      onPosted()
+      posted.current = true
+      onClose()
       return
     }
     // 書いた内容は残す
@@ -157,14 +173,6 @@ export function ComposePage({ newestId, onPosted, onBack, onExpired }: Props) {
     setInput((before) => ({ ...before, [field]: value }))
     setErrors((before) => ({ ...before, [field]: undefined }))
     setFailure('')
-  }
-
-  function back() {
-    if (input.dishName.trim() === '' && input.body.trim() === '' && photos.length === 0) {
-      onBack()
-    } else {
-      setAsking(true)
-    }
   }
 
   return (
@@ -218,7 +226,7 @@ export function ComposePage({ newestId, onPosted, onBack, onExpired }: Props) {
           {sending ? '送っています…' : preparing ? '写真を準備しています…' : unsure ? 'もう一度掲載する' : '掲載する'}
         </Button>
       </form>
-      <Button look="link" disabled={sending} onClick={back}>
+      <Button look="link" disabled={sending} onClick={onClose}>
         やめる
       </Button>
       <div className="compose-note">
@@ -236,8 +244,8 @@ export function ComposePage({ newestId, onPosted, onBack, onExpired }: Props) {
           cancelLabel="続けて書く"
           busy={false}
           failure={null}
-          onConfirm={onBack}
-          onCancel={() => setAsking(false)}
+          onConfirm={() => blocker.proceed?.()}
+          onCancel={() => blocker.reset?.()}
         />
       )}
     </main>
