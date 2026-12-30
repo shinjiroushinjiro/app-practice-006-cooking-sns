@@ -150,3 +150,8 @@ input:focus-visible {
 .entry [role='status'] {
   text-align: center;
 }
+
+.entry-help {
+  margin-top: 24px;
+  text-align: center;
+}

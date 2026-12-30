@@ -1,7 +1,7 @@
 import { useRef, useState, type SubmitEvent } from 'react'
 import { register, type RegisterInput } from '../api/auth.ts'
-import logo from '../assets/hinata-logo-small.png'
 import { Button } from '../components/Button.tsx'
+import { EntryHeader } from '../components/EntryHeader.tsx'
 import { TextField } from '../components/TextField.tsx'
 import { fieldNames, findProblem, tidy, type FieldName } from './registerRules.ts'
 
@@ -9,14 +9,18 @@ type Errors = Partial<Record<FieldName, string>>
 
 const empty: RegisterInput = { inviteCode: '', name: '', loginId: '', password: '' }
 
-export function RegisterPage({ onRegistered }: { onRegistered: (accessToken: string) => void }) {
+type Props = {
+  onRegistered: (accessToken: string) => void
+  onLogin: () => void
+}
+
+export function RegisterPage({ onRegistered, onLogin }: Props) {
   const [input, setInput] = useState(empty)
   const [errors, setErrors] = useState<Errors>({})
   // どの欄のせいでもない失敗（通信が切れた、サーバーの失敗）
   const [failure, setFailure] = useState('')
   const [sending, setSending] = useState(false)
   const [passwordShown, setPasswordShown] = useState(false)
-  const [loginNotice, setLoginNotice] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
 
   function showErrors(found: Errors) {
@@ -104,8 +108,7 @@ export function RegisterPage({ onRegistered }: { onRegistered: (accessToken: str
 
   return (
     <main className="entry">
-      <img className="entry-logo" src={logo} width={104} height={120} alt="ひなた料理教室（架空）" />
-      <p className="entry-manners">人を傷つける言葉に気をつけましょう</p>
+      <EntryHeader />
       <h1>登録</h1>
       <form ref={formRef} onSubmit={submit} noValidate>
         <TextField
@@ -155,10 +158,9 @@ export function RegisterPage({ onRegistered }: { onRegistered: (accessToken: str
           {sending ? '送っています…' : '登録する'}
         </Button>
       </form>
-      <Button look="link" onClick={() => setLoginNotice(true)}>
+      <Button look="link" onClick={onLogin}>
         登録が済んでいる人はログインへ
       </Button>
-      {loginNotice && <p role="status">開発中です</p>}
     </main>
   )
 }
