@@ -52,6 +52,7 @@ public class LoginService {
 			throw new LoginRefusedException(Reason.LOGIN_FAILED);
 		}
 		if (user.locked()) {
+			logRefused("login_while_locked", user.id());
 			throw new LoginRefusedException(Reason.ACCOUNT_LOCKED);
 		}
 		if (!passwordEncoder.matches(request.password(), user.passwordHash())) {
@@ -60,10 +61,15 @@ public class LoginService {
 		}
 		// パスワードが合っている時だけ、停止中と伝える
 		if (user.suspended()) {
+			logRefused("login_while_suspended", user.id());
 			throw new LoginRefusedException(Reason.ACCOUNT_SUSPENDED);
 		}
 		users.resetFailures(user.id());
 		return new LoggedIn(user.id(), accessTokens.create(user.id()), refreshTokens.issue(user.id()));
+	}
+
+	private void logRefused(String event, long userId) {
+		log.atWarn().addKeyValue("event", event).addKeyValue("userId", userId).log("ログインを断った 番号={}", userId);
 	}
 
 	private void recordFailure(LoginUser user) {

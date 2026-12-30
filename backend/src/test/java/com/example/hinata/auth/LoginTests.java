@@ -263,6 +263,8 @@ class LoginTests extends AuthApiTestSupport {
 		assertThat(login("a".repeat(1000), PASSWORD).statusCode()).isIn(400, 401);
 		assertThat(login("hana01\u0000", PASSWORD).statusCode()).isIn(400, 401);
 		assertThat(login(ID, PASSWORD + "\u0000").statusCode()).isIn(400, 401);
+		// 文字数は上限内でも、byte 数が bcrypt の上限（72）を超える
+		assertThat(login(ID, "あ".repeat(64)).statusCode()).isIn(400, 401);
 	}
 
 	// ---- 外のサイト ----
