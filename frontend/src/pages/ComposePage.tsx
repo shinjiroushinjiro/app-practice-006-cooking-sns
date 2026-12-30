@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { useBlocker } from 'react-router'
-import { createPost,getPosts, type CreateResult, type PostInput } from '../api/posts.ts'
+import { createPost, getPosts, type CreateResult, type PostInput } from '../api/posts.ts'
 import { Button } from '../components/Button.tsx'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { MAX_PHOTOS, PhotoPicker, type PickedPhoto } from '../components/PhotoPicker.tsx'
@@ -62,7 +62,7 @@ export function ComposePage({ newestId, expired, onClose, onExpired }: Props) {
 
   // 書きかけがある時は、「やめる」もブラウザーの「戻る」も、いったん止める。投稿できた後は止めない
   const posted = useRef(false)
-  const dirty = input.dishName.trim() !== '' || input.body.trim() !== '' || photos.length > 0
+  const dirty = preparing || input.dishName.trim() !== '' || input.body.trim() !== '' || photos.length > 0
   const blocker = useBlocker(() => dirty && !posted.current)
   // 送っている間と、ログインの欄を出している間は、聞かずにこの画面に残る
   // （隠れた画面で確認の窓を開くと、見えないまま、何も押せなくなる）
