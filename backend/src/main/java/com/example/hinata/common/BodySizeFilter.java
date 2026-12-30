@@ -21,13 +21,17 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE + 2) // 外のサイトを断る確認役（ExternalCallFilter）のすぐ内側
 public class BodySizeFilter extends OncePerRequestFilter {
 
-	/** 文字だけの窓口には十分な大きさ。写真を送る窓口を作る時は、そこだけ広げる。 */
+	/** 文字だけの窓口には十分な大きさ。 */
 	private static final long MAX_BYTES = 16 * 1024;
+
+	/** 写真を送る窓口だけの上限。5MB の写真 4 枚と、文字と区切りの分。 */
+	private static final long MAX_PHOTO_BYTES = 4 * 5 * 1024 * 1024 + 64 * 1024;
 
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
-		if (request.getContentLengthLong() > MAX_BYTES) {
+		boolean photos = "POST".equals(request.getMethod()) && "/api/posts".equals(request.getRequestURI());
+		if (request.getContentLengthLong() > (photos ? MAX_PHOTO_BYTES : MAX_BYTES)) {
 			response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
 			return;
 		}

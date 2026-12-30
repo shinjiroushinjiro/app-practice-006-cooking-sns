@@ -278,7 +278,9 @@ class RegisterTests {
 		return Stream.of(Arguments.of("inviteCode", null), Arguments.of("inviteCode", "A".repeat(101)),
 				Arguments.of("name", null), Arguments.of("name", ""), Arguments.of("name", " \u3000 "),
 				Arguments.of("name", "\u200B"), Arguments.of("name", "あ".repeat(21)), Arguments.of("name", "は\u0000な"),
-				Arguments.of("name", "は\nな"), Arguments.of("name", "は\uD83C"), Arguments.of("loginId", null),
+				Arguments.of("name", "は\nな"), Arguments.of("name", "は\uD83C"),
+				// 文字の欄に数字（文字に直さず断る）
+				Arguments.of("name", 123), Arguments.of("loginId", null),
 				Arguments.of("loginId", "ab"), Arguments.of("loginId", "a".repeat(21)), Arguments.of("loginId", "ha na"),
 				Arguments.of("loginId", "はなこ"), Arguments.of("loginId", "hana_01"), Arguments.of("password", null),
 				Arguments.of("password", "a".repeat(7)), Arguments.of("password", "a".repeat(65)),

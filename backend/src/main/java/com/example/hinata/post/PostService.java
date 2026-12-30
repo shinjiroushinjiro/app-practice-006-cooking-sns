@@ -1,0 +1,87 @@
+package com.example.hinata.post;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import com.example.hinata.post.PostMapper.Image;
+import com.example.hinata.post.PostMapper.Row;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/** 投稿と写真を、まとめて保存したり読んだりする役。 */
+@Service
+class PostService {
+
+	private final PostMapper posts;
+
+	private final PhotoFolder folder;
+
+	private final TransactionTemplate transaction;
+
+	PostService(PostMapper posts, PhotoFolder folder, TransactionTemplate transaction) {
+		this.posts = posts;
+		this.folder = folder;
+		this.transaction = transaction;
+	}
+
+	/** 途中で失敗した時は、投稿の行も写真の行もファイルも残さない。 */
+	Post create(long userId, PostRequest request, List<byte[]> photos) {
+		List<String> written = new ArrayList<>();
+		try {
+			return this.transaction.execute(status -> {
+				Row row = this.posts.insert(userId, request.dishName(), request.body());
+				List<Long> imageIds = new ArrayList<>();
+				for (byte[] photo : photos) {
+					String name = this.folder.newName();
+					imageIds.add(this.posts.insertImage(row.id(), name, imageIds.size() + 1));
+					// 書いている途中で失敗しても消せるように、書く前に覚える
+					written.add(name);
+					save(name, photo);
+				}
+				return Post.of(row, imageIds);
+			});
+		}
+		catch (RuntimeException ex) {
+			for (String name : written) {
+				delete(name, ex);
+			}
+			throw ex;
+		}
+	}
+
+	/** 写真の番号は、投稿が何件でも 1 回の問い合わせで読む。 */
+	List<Post> findBefore(long viewerId, long before, int limit) {
+		List<Row> rows = this.posts.findBefore(viewerId, before, limit);
+		if (rows.isEmpty()) {
+			return List.of();
+		}
+		Map<Long, List<Long>> images = this.posts.findImages(rows.stream().map(Row::id).toList())
+			.stream()
+			.collect(Collectors.groupingBy(Image::postId, Collectors.mapping(Image::id, Collectors.toList())));
+		return rows.stream().map(row -> Post.of(row, images.getOrDefault(row.id(), List.of()))).toList();
+	}
+
+	private void save(String name, byte[] photo) {
+		try {
+			this.folder.save(name, photo);
+		}
+		catch (IOException ex) {
+			throw new UncheckedIOException(ex);
+		}
+	}
+
+	private void delete(String name, RuntimeException cause) {
+		try {
+			this.folder.delete(name);
+		}
+		catch (IOException ex) {
+			// 片付けに失敗しても、元の失敗を伝える
+			cause.addSuppressed(ex);
+		}
+	}
+
+}

@@ -1,13 +1,15 @@
 package com.example.hinata.post;
 
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import com.example.hinata.post.PostMapper.Post;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -15,10 +17,13 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.multipart.MultipartHttpServletRequest;
+import org.springframework.web.server.ResponseStatusException;
 
 /** 投稿と一覧の窓口。ログインした人だけが使える。投稿した人は、access token の番号で決める。 */
 @RestController
@@ -28,15 +33,22 @@ public class PostController {
 
 	private static final int PAGE_SIZE = 10;
 
-	private final PostMapper posts;
+	private static final int MAX_PHOTOS = 4;
 
-	public PostController(PostMapper posts) {
+	private final PostService posts;
+
+	private final PhotoConverter converter;
+
+	PostController(PostService posts, PhotoConverter converter) {
 		this.posts = posts;
+		this.converter = converter;
 	}
 
-	@PostMapping("/api/posts")
-	ResponseEntity<Post> create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PostRequest request) {
-		Post post = posts.insert(userId(jwt), request.dishName(), request.body());
+	/** 文字（dishName・body）と写真（photos を 1〜4 個）を、一度に受け取る。 */
+	@PostMapping(path = "/api/posts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	ResponseEntity<Post> create(@AuthenticationPrincipal Jwt jwt, @Valid @ModelAttribute PostRequest request,
+			MultipartHttpServletRequest form) throws IOException {
+		Post post = posts.create(userId(jwt), request, convert(form.getFiles("photos")));
 		return ResponseEntity.status(HttpStatus.CREATED).body(post);
 	}
 
@@ -49,21 +61,45 @@ public class PostController {
 		return new Page(hasMore ? found.subList(0, PAGE_SIZE) : found, hasMore);
 	}
 
+	/** 保存する前に全部を確かめる。1 枚でも使えない時は、全部断る。 */
+	private List<byte[]> convert(List<MultipartFile> files) throws IOException {
+		if (files.isEmpty() || files.size() > MAX_PHOTOS) {
+			throw refusedPhotos();
+		}
+		List<byte[]> photos = new ArrayList<>();
+		for (MultipartFile file : files) {
+			byte[] photo = converter.toJpeg(file);
+			if (photo == null) {
+				throw refusedPhotos();
+			}
+			photos.add(photo);
+		}
+		return photos;
+	}
+
 	/** 入力の決まりに合わない時。どの欄かだけを残す（打った中身は書かない）。 */
 	@ExceptionHandler
 	void inputRefused(MethodArgumentNotValidException ex) throws MethodArgumentNotValidException {
-		String fields = ex.getFieldErrors()
+		logRefused(ex.getFieldErrors()
 			.stream()
 			.map(FieldError::getField)
 			.distinct()
 			.sorted()
-			.collect(Collectors.joining(","));
+			.collect(Collectors.joining(",")));
+		// 同じ例外を投げ直すと、Spring がいつもどおりの 400 を返す
+		throw ex;
+	}
+
+	private static ResponseStatusException refusedPhotos() {
+		logRefused("photos");
+		return new ResponseStatusException(HttpStatus.BAD_REQUEST);
+	}
+
+	private static void logRefused(String fields) {
 		log.atWarn()
 			.addKeyValue("event", "input_refused")
 			.addKeyValue("fields", fields)
 			.log("入力の決まりに合わない 欄={}", fields);
-		// 同じ例外を投げ直すと、Spring がいつもどおりの 400 を返す
-		throw ex;
 	}
 
 	private static long userId(Jwt jwt) {
