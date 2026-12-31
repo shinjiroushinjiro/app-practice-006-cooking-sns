@@ -83,9 +83,18 @@ class BodySizeFilterTests {
 
 	@ParameterizedTest
 	@ValueSource(strings = { "POST /api/auth/login", "POST /api/auth/refresh", "PUT /api/posts", "GET /api/posts",
-			"POST /api/posts/1", "POST /api/posts/1/comments", "POST /api/postsx", "POST /api/images/1", "PUT /api/me" })
-	void 投稿のほかの窓口の上限は16KBのまま(String target) throws IOException {
+			"POST /api/posts/1", "POST /api/posts/1/comments", "POST /api/postsx", "POST /api/images/1", "PUT /api/me",
+			"POST /api/me/icon", "PUT /api/me/iconx", "PUT /api/users/1/icon" })
+	void 写真を送らない窓口の上限は16KBのまま(String target) throws IOException {
 		assertRefused(sendHeadOnly(target, MAX_BYTES + 1), 413);
+	}
+
+	@Test
+	void アイコンを替える窓口は写真1枚分まで大きさでは断らず大きく超える本文は読み込む前に断る() throws IOException {
+		int onePhoto = 5 * 1024 * 1024 + 4 * 1024;
+
+		assertThat(sendHeadOnly("PUT /api/me/icon", onePhoto)).startsWith("HTTP/1.1 401");
+		assertRefused(sendHeadOnly("PUT /api/me/icon", 6_000_000), 413);
 	}
 
 	private void assertRefused(String response, int status) {
