@@ -236,6 +236,32 @@ body:has(.home) {
   text-align: justify;
 }
 
+/* スタンプ 3 つ。幅いっぱいに広げ、数の桁が多くて入らない時だけ折り返す */
+.stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.stamps button {
+  flex: auto;
+  height: 44px;
+  /* 3 つとも 2 桁でも、幅 320px で 1 行に入る余白 */
+  padding: 0 4px;
+  border: 1px solid var(--button-line);
+  border-radius: 22px;
+  background: #fff;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stamps button[aria-pressed='true'] {
+  border-color: var(--orange);
+  background: var(--orange);
+  font-weight: 700;
+}
+
 /* 押し間違えないように、「直す」と「消す」は離す */
 .card-actions {
   display: flex;

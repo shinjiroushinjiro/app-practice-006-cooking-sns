@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Post } from '../api/posts.ts'
+import type { Stamp } from '../api/stamps.ts'
 import { PhotoSlider } from './PhotoSlider.tsx'
+import { StampButtons } from './StampButtons.tsx'
 
 const yearFormat = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric' })
 const dayFormat = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric' })
@@ -14,11 +16,15 @@ function dateText(createdAt: string) {
 
 type Props = {
   post: Post
-  /** 感想の下に出す物（「直す」「消す」や、自分のページへのリンク） */
+  /** スタンプが変わった時 */
+  onStamped: (postId: number, stamp: Stamp) => void
+  /** ログインが切れた時 */
+  onExpired: () => void
+  /** スタンプの下に出す物（「直す」「消す」や、自分のページへのリンク） */
   foot?: ReactNode
 }
 
-export function PostCard({ post, foot }: Props) {
+export function PostCard({ post, onStamped, onExpired, foot }: Props) {
   return (
     <article className="card">
       <div className="card-who">
@@ -29,6 +35,7 @@ export function PostCard({ post, foot }: Props) {
       {post.imageIds.length > 0 && <PhotoSlider imageIds={post.imageIds} dishName={post.dishName} />}
       <h2 className="card-dish">{post.dishName}</h2>
       <p className="card-body">{post.body}</p>
+      <StampButtons post={post} onChanged={onStamped} onExpired={onExpired} />
       {foot}
     </article>
   )

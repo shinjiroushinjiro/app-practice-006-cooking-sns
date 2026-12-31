@@ -1,4 +1,5 @@
 import { authFetch, renewAccessToken } from './session.ts'
+import type { Stamp } from './stamps.ts'
 
 export type Post = {
   id: number
@@ -9,6 +10,8 @@ export type Post = {
   mine: boolean
   /** 写真の番号。並ぶ順 */
   imageIds: number[]
+  /** いつも 3 種類。並ぶ順 */
+  stamps: Stamp[]
 }
 
 /** 写真を送る時は、遅い回線でも終わるように、長めに待つ */
