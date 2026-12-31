@@ -97,6 +97,7 @@ export function MyPage({ notice, onEdit, onCompose, onBack, onExpired, onLoggedO
           <PostList
             {...list}
             deletedIds={deletedIds}
+            onExpired={onExpired}
             foot={(post) => (
               <PostActions
                 post={post}

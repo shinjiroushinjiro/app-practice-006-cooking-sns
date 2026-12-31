@@ -9,6 +9,8 @@ import java.util.stream.Collectors;
 
 import com.example.hinata.post.PostMapper.Image;
 import com.example.hinata.post.PostMapper.Row;
+import com.example.hinata.stamp.Stamp;
+import com.example.hinata.stamp.StampService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -24,11 +26,14 @@ class PostService {
 
 	private final PhotoFolder folder;
 
+	private final StampService stamps;
+
 	private final TransactionTemplate transaction;
 
-	PostService(PostMapper posts, PhotoFolder folder, TransactionTemplate transaction) {
+	PostService(PostMapper posts, PhotoFolder folder, StampService stamps, TransactionTemplate transaction) {
 		this.posts = posts;
 		this.folder = folder;
+		this.stamps = stamps;
 		this.transaction = transaction;
 	}
 
@@ -46,7 +51,7 @@ class PostService {
 					written.add(name);
 					save(name, photo);
 				}
-				return Post.of(row, imageIds);
+				return Post.of(row, imageIds, Stamp.none());
 			});
 		}
 		catch (RuntimeException ex) {
@@ -60,7 +65,7 @@ class PostService {
 	/** 本人の投稿の時だけ直す。直せなかった時は null。 */
 	Post update(long id, long userId, PostRequest request) {
 		Row row = this.posts.update(id, userId, request.dishName(), request.body());
-		return (row == null) ? null : withImages(List.of(row)).getFirst();
+		return (row == null) ? null : complete(userId, List.of(row)).getFirst();
 	}
 
 	/** 本人の投稿の時だけ、写真のファイルごと消す。消せなかった時は false。 */
@@ -91,23 +96,27 @@ class PostService {
 	}
 
 	List<Post> findBefore(long viewerId, long before, int limit) {
-		return withImages(this.posts.findBefore(viewerId, before, limit));
+		return complete(viewerId, this.posts.findBefore(viewerId, before, limit));
 	}
 
 	/** authorId の人の投稿だけ。 */
 	List<Post> findByAuthorBefore(long viewerId, long authorId, long before, int limit) {
-		return withImages(this.posts.findByAuthorBefore(viewerId, authorId, before, limit));
+		return complete(viewerId, this.posts.findByAuthorBefore(viewerId, authorId, before, limit));
 	}
 
-	/** 写真の番号は、投稿が何件でも 1 回の問い合わせで読む。 */
-	private List<Post> withImages(List<Row> rows) {
+	/** 写真の番号とスタンプを足す。どちらも、投稿が何件でも 1 回の問い合わせで読む。 */
+	private List<Post> complete(long viewerId, List<Row> rows) {
 		if (rows.isEmpty()) {
 			return List.of();
 		}
-		Map<Long, List<Long>> images = this.posts.findImages(rows.stream().map(Row::id).toList())
+		List<Long> ids = rows.stream().map(Row::id).toList();
+		Map<Long, List<Long>> images = this.posts.findImages(ids)
 			.stream()
 			.collect(Collectors.groupingBy(Image::postId, Collectors.mapping(Image::id, Collectors.toList())));
-		return rows.stream().map(row -> Post.of(row, images.getOrDefault(row.id(), List.of()))).toList();
+		Map<Long, List<Stamp>> pressed = this.stamps.find(viewerId, ids);
+		return rows.stream()
+			.map(row -> Post.of(row, images.getOrDefault(row.id(), List.of()), pressed.get(row.id())))
+			.toList();
 	}
 
 	private void save(String name, byte[] photo) {

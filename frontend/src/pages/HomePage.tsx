@@ -84,6 +84,7 @@ export function HomePage({ posted, onCompose, onMyPage, onExpired }: Props) {
           <PostList
             {...list}
             load={load}
+            onExpired={onExpired}
             // 押し間違いを防ぐため、直す・消すは、ここではできない
             foot={(post) =>
               post.mine && (

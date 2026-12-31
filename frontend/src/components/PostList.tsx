@@ -5,14 +5,16 @@ import { PostCard } from './PostCard.tsx'
 import type { PostListState } from './usePostList.ts'
 
 type Props = PostListState & {
-  /** 投稿ごとに、感想の下に出す物 */
+  /** ログインが切れた時 */
+  onExpired: () => void
+  /** 投稿ごとに、スタンプの下に出す物 */
   foot?: (post: Post) => ReactNode
   /** この画面で消した投稿の番号。同じ場所に「消しました」と出す */
   deletedIds?: number[]
 }
 
 /** 投稿の一覧と、その下の「もっと見る」や知らせ */
-export function PostList({ posts, hasMore, state, load, foot, deletedIds = [] }: Props) {
+export function PostList({ posts, hasMore, state, load, changeStamp, onExpired, foot, deletedIds = [] }: Props) {
   return (
     <>
       {posts.map((post) =>
@@ -21,7 +23,7 @@ export function PostList({ posts, hasMore, state, load, foot, deletedIds = [] }:
             「{post.dishName}」を消しました
           </p>
         ) : (
-          <PostCard post={post} foot={foot?.(post)} key={post.id} />
+          <PostCard post={post} onStamped={changeStamp} onExpired={onExpired} foot={foot?.(post)} key={post.id} />
         ),
       )}
       <div className="home-end">
