@@ -9,6 +9,8 @@ type Props = PostListState & {
   onExpired: () => void
   /** コメントのボタンを押した時 */
   onOpen: (post: Post) => void
+  /** 書いた人の名前を押した時。その人のページでは渡さない */
+  onAuthor?: (post: Post) => void
   /** 投稿ごとに、一番下に出す物 */
   foot?: (post: Post) => ReactNode
   /** この画面で消した投稿の番号。同じ場所に「消しました」と出す */
@@ -17,7 +19,7 @@ type Props = PostListState & {
 
 /** 投稿の一覧と、その下の「もっと見る」や知らせ */
 export function PostList(props: Props) {
-  const { posts, hasMore, state, load, changeStamp, onExpired, onOpen, foot, deletedIds = [] } = props
+  const { posts, hasMore, state, load, changeStamp, onExpired, onOpen, onAuthor, foot, deletedIds = [] } = props
   return (
     <>
       {posts.map((post) =>
@@ -31,6 +33,7 @@ export function PostList(props: Props) {
             onStamped={changeStamp}
             onExpired={onExpired}
             onOpen={() => onOpen(post)}
+            onAuthor={onAuthor && (() => onAuthor(post))}
             foot={foot?.(post)}
             key={post.id}
           />

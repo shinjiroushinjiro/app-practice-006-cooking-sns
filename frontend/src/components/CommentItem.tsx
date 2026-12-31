@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { deleteComment, type Comment } from '../api/comments.ts'
 import { dateTimeText } from '../dateText.ts'
+import { AuthorName } from './AuthorName.tsx'
 import { Button } from './Button.tsx'
 import { ConfirmDialog } from './ConfirmDialog.tsx'
 
@@ -10,10 +11,12 @@ type Props = {
   onDeleted: () => void
   /** ログインが切れた時。まだ消えていない */
   onExpired: () => void
+  /** 書いた人の名前を押した時 */
+  onAuthor: () => void
 }
 
 /** コメント 1 件。自分の分には、確認付きの「消す」を出す */
-export function CommentItem({ comment, onDeleted, onExpired }: Props) {
+export function CommentItem({ comment, onDeleted, onExpired, onAuthor }: Props) {
   const [confirming, setConfirming] = useState(false)
   const [sending, setSending] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -44,8 +47,7 @@ export function CommentItem({ comment, onDeleted, onExpired }: Props) {
   return (
     <li className="comment">
       <div className="card-who">
-        <span className="avatar" aria-hidden="true" />
-        <span className="card-name">{comment.authorName}</span>
+        <AuthorName author={comment} onOpen={onAuthor} />
         <time dateTime={comment.createdAt}>{dateTimeText(comment.createdAt)}</time>
       </div>
       <p className="comment-body">{comment.body}</p>

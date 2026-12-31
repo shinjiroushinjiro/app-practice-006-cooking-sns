@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router'
 import { withStamp, type PageResult, type Post } from '../api/posts.ts'
 import type { Stamp } from '../api/stamps.ts'
-import { forgetLists, keptList, listenStamps, scrollBack, spreadStamp, type ListName } from './keptLists.ts'
+import { forgetList, keepList, keptList, listenStamps, scrollBack, spreadStamp } from './keptLists.ts'
 
 export type PostListState = {
   posts: Post[]
@@ -11,15 +12,17 @@ export type PostListState = {
   load: () => void
   /** 1 つの投稿の、1 種類のスタンプを差し替える。タブを切り替えて戻っても残るように、ここで持つ */
   changeStamp: (postId: number, stamp: Stamp) => void
+  /** 押した投稿からほかの画面を開く直前に呼ぶ。戻った時に、同じ場所を見せる。hiddenIds の投稿は覚えない */
+  keep: (openedId: number, hiddenIds?: number[]) => void
 }
 
-/** 投稿を 10 件ずつ読む。開いた時に始めの 10 件を読む。詳細から戻った時は、読まずに前の続きを見せる */
+/** 投稿を 10 件ずつ読む。開いた時に始めの 10 件を読む。開いた画面から戻った時は、読まずに前の続きを見せる */
 export function usePostList(
-  name: ListName,
   readPage: (before?: number) => Promise<PageResult>,
   onExpired: () => void,
 ): PostListState {
-  const [kept] = useState(() => keptList(name))
+  const { key } = useLocation()
+  const [kept] = useState(() => keptList(key))
   const [posts, setPosts] = useState<Post[]>(kept?.posts ?? [])
   const [hasMore, setHasMore] = useState(kept?.hasMore ?? false)
   const [state, setState] = useState<PostListState['state']>(kept ? 'ready' : 'loading')
@@ -40,8 +43,8 @@ export function usePostList(
 
   // 開いた時に 1 回だけ読む
   useEffect(() => {
-    forgetLists()
     if (kept) {
+      forgetList(key)
       scrollBack(kept)
       return
     }
@@ -55,6 +58,12 @@ export function usePostList(
     readPage(before).then((result) => apply(result, before))
   }
 
+  function keep(openedId: number, hiddenIds: number[] = []) {
+    // 続きを読んでいる途中や失敗した後でも、戻った時に「もっと見る」から続けられるように、hasMore はそのまま覚える
+    const shown = posts.filter((each) => !hiddenIds.includes(each.id))
+    keepList(key, shown, hasMore, openedId)
+  }
+
   useEffect(
     () =>
       listenStamps((postId, stamp) =>
@@ -63,5 +72,5 @@ export function usePostList(
     [],
   )
 
-  return { posts, hasMore, state, load, changeStamp: spreadStamp }
+  return { posts, hasMore, state, load, changeStamp: spreadStamp, keep }
 }

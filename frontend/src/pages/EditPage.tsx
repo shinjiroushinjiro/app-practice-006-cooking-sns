@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { getOwnPost, updatePost, type OwnPostResult, type Post, type PostInput } from '../api/posts.ts'
 import { Button } from '../components/Button.tsx'
+import { forgetLists } from '../components/keptLists.ts'
 import { LeaveConfirm } from '../components/LeaveConfirm.tsx'
 import { PhotoSlider } from '../components/PhotoSlider.tsx'
 import { PostFields } from '../components/PostFields.tsx'
@@ -122,6 +123,7 @@ function EditForm({ post, expired, onSaved, onClose, onExpired }: FormProps) {
     }
 
     setSending(true)
+    forgetLists()
     const result = await updatePost(post.id, now)
     if (result === 'saved') {
       saved.current = true

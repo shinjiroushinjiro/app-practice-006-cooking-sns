@@ -1,33 +1,39 @@
 import { withStamp, type Post } from '../api/posts.ts'
 import type { Stamp } from '../api/stamps.ts'
 
-/** 一覧と自分のページ */
-export type ListName = 'all' | 'mine'
-
 export type KeptList = {
   posts: Post[]
   hasMore: boolean
-  /** 詳細を開いた投稿と、その時の画面の上からの位置 */
+  /** 押した投稿と、その時の画面の上からの位置 */
   openedId: number
   top: number
-  /** 開いた投稿が消されていた時に使う、画面の位置 */
+  /** 押した投稿が消されていた時に使う、画面の位置 */
   scrollY: number
 }
 
-// 詳細を開いている間だけ、元の一覧を覚える。戻った時に、読み直さずに同じ場所を見せるため
-const kept = new Map<ListName, KeptList>()
+// 詳細や人のページを開いている間、元の一覧を覚える。戻った時に、読み直さずに同じ場所を見せるため。
+// 一覧 → 人のページ → 詳細のように深く進めるので、ブラウザーの履歴 1 つごと（location.key）に分ける
+const kept = new Map<string, KeptList>()
 
-/** 詳細を開く直前に呼ぶ */
-export function keepList(name: ListName, posts: Post[], hasMore: boolean, openedId: number) {
+/** 一覧からほかの画面を開く直前に呼ぶ */
+export function keepList(key: string, posts: Post[], hasMore: boolean, openedId: number) {
   const top = document.getElementById(`post-${openedId}`)?.getBoundingClientRect().top ?? 0
-  kept.set(name, { posts, hasMore, openedId, top, scrollY: window.scrollY })
+  kept.set(key, { posts, hasMore, openedId, top, scrollY: window.scrollY })
 }
 
-export function keptList(name: ListName) {
-  return kept.get(name)
+export function keptList(key: string) {
+  return kept.get(key)
 }
 
-/** 覚えた物を全部捨てる。どれかの一覧に戻った時（使わなかった分も、後で古い物を見せないため）と、ログインした時 */
+/** 戻って使い終わった分を捨てる */
+export function forgetList(key: string) {
+  kept.delete(key)
+}
+
+/**
+ * 全部捨てて、戻った時に読み直させる（古い内容を見せないため）。ログインした時と、自分の投稿や名前を変える時に呼ぶ。
+ * 返事が届かなくても変わっていることがあるので、変える時は、結果を待たずに送る前に呼ぶ
+ */
 export function forgetLists() {
   kept.clear()
 }
@@ -60,12 +66,12 @@ export function removeKept(postId: number) {
 }
 
 function replace(change: (posts: Post[]) => Post[]) {
-  for (const [name, list] of kept) {
-    kept.set(name, { ...list, posts: change(list.posts) })
+  for (const [key, list] of kept) {
+    kept.set(key, {...list, posts: change(list.posts) })
   }
 }
 
-/** 詳細を開いた投稿を、開く前と同じ高さに戻す */
+/** 押した投稿を、押す前と同じ高さに戻す */
 export function scrollBack({ openedId, top, scrollY }: KeptList) {
   const card = document.getElementById(`post-${openedId}`)
   if (card) {

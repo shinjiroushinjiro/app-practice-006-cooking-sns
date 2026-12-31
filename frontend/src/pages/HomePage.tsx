@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { getMe, getPosts, type MeResult } from '../api/posts.ts'
-import { keepList } from '../components/keptLists.ts'
+import { getPosts } from '../api/posts.ts'
+import { getMe, type MeResult } from '../api/users.ts'
+import type { Author } from '../components/AuthorName.tsx'
 import { PostList } from '../components/PostList.tsx'
 import { usePostList } from '../components/usePostList.ts'
 
@@ -13,6 +14,8 @@ type Props = {
   onMyPage: () => void
   /** 投稿の詳細を開く時 */
   onOpen: (id: number) => void
+  /** 書いた人のページを開く時 */
+  onAuthor: (author: Author) => void
   /** ログインが切れた時 */
   onExpired: () => void
 }
@@ -25,14 +28,14 @@ const sampleNotices = [
 ]
 
 /** みんなの一覧 */
-export function HomePage({ posted, onCompose, onMyPage, onOpen, onExpired }: Props) {
+export function HomePage({ posted, onCompose, onMyPage, onOpen, onAuthor, onExpired }: Props) {
   const [tab, setTab] = useState<'all' | 'notice'>('all')
   const [name, setName] = useState('')
-  const list = usePostList('all', getPosts, onExpired)
+  const list = usePostList(getPosts, onExpired)
 
   function applyMe(result: MeResult) {
     if (result.status === 'ok') {
-      setName(result.me.name)
+      setName(result.profile.name)
     }
   }
 
@@ -89,8 +92,12 @@ export function HomePage({ posted, onCompose, onMyPage, onOpen, onExpired }: Pro
             load={load}
             onExpired={onExpired}
             onOpen={(post) => {
-              keepList('all', list.posts, list.hasMore, post.id)
+              list.keep(post.id)
               onOpen(post.id)
+            }}
+            onAuthor={(post) => {
+              list.keep(post.id)
+              onAuthor(post)
             }}
             // 押し間違いを防ぐため、直す・消すは、ここではできない
             foot={(post) =>
