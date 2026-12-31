@@ -17,6 +17,8 @@ type Props = {
   newestId: number
   /** ログインが切れて、この画面を隠している */
   expired: boolean
+  /** 投稿できた時 */
+  onPosted: () => void
   /** 前の画面へ戻る。書きかけがある時は、下の確認の窓で止める */
   onClose: () => void
   onExpired: () => void
@@ -25,7 +27,9 @@ type Props = {
 /** 文字数は、API と同じく code point で数える（絵文字 1 つは 1 文字） */
 function remaining(value: string, max: number) {
   const left = max - [...value.trim()].length
-  return left >= 0 ? `あと ${left} 文字` : `${-left} 文字多いです`
+  return left >= 0
+    ? { hint: `あと ${left} 文字`, over: false }
+    : { hint: `${-left} 文字多いです。短くしてください`, over: true }
 }
 
 function check(input: PostInput): Errors {
@@ -39,7 +43,7 @@ function check(input: PostInput): Errors {
 }
 
 /** 料理を載せる画面 */
-export function ComposePage({ newestId, expired, onClose, onExpired }: Props) {
+export function ComposePage({ newestId, expired, onPosted, onClose, onExpired }: Props) {
   const [input, setInput] = useState<PostInput>({ dishName: '', body: '' })
   const [errors, setErrors] = useState<Errors>({})
   const [failure, setFailure] = useState('')
@@ -154,7 +158,7 @@ export function ComposePage({ newestId, expired, onClose, onExpired }: Props) {
     }
     if (result === 'created' || (result === 'unknown' && (await alreadyPosted(sent)) === 'yes')) {
       posted.current = true
-      onClose()
+      onPosted()
       return
     }
     // 書いた内容は残す
@@ -175,8 +179,10 @@ export function ComposePage({ newestId, expired, onClose, onExpired }: Props) {
     setFailure('')
   }
 
+  const bodyLeft = remaining(input.body, BODY_MAX)
+
   return (
-    <main className="entry">
+    <main className="entry compose">
       <h1>料理を載せる</h1>
       <form ref={formRef} onSubmit={submit} noValidate>
         <PhotoPicker
@@ -188,7 +194,7 @@ export function ComposePage({ newestId, expired, onClose, onExpired }: Props) {
         />
         <TextField
           label="料理名"
-          hint={remaining(input.dishName, DISH_MAX)}
+          {...remaining(input.dishName, DISH_MAX)}
           name="dishName"
           value={input.dishName}
           error={errors.dishName}
@@ -197,8 +203,8 @@ export function ComposePage({ newestId, expired, onClose, onExpired }: Props) {
         />
         <div className="field">
           <label htmlFor={bodyId}>感想</label>
-          <p id={`${bodyId}-hint`} className="field-hint">
-            {remaining(input.body, BODY_MAX)}
+          <p id={`${bodyId}-hint`} className={bodyLeft.over ? 'field-hint over' : 'field-hint'}>
+            {bodyLeft.hint}
           </p>
           <textarea
             id={bodyId}
@@ -206,7 +212,7 @@ export function ComposePage({ newestId, expired, onClose, onExpired }: Props) {
             rows={6}
             placeholder="失敗した話も大歓迎です"
             aria-describedby={errors.body ? `${bodyId}-hint ${bodyId}-error` : `${bodyId}-hint`}
-            aria-invalid={errors.body !== undefined}
+            aria-invalid={bodyLeft.over || errors.body !== undefined}
             value={input.body}
             readOnly={sending}
             onChange={(event) => change('body', event.target.value)}
@@ -242,6 +248,7 @@ export function ComposePage({ newestId, expired, onClose, onExpired }: Props) {
           message="戻ると、書いた内容は消えます"
           confirmLabel="書きかけを消して戻る"
           cancelLabel="続けて書く"
+          discards
           busy={false}
           failure={null}
           onConfirm={() => blocker.proceed?.()}

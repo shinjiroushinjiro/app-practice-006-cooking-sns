@@ -17,11 +17,14 @@ const failureTexts = {
 }
 
 type Props = {
+  /** 使っている途中でログインが切れた時の説明 */
+  notice?: string
   onLoggedIn: (accessToken: string) => void
-  onRegister: () => void
+  /** 無い時は、登録へのリンクを出さない */
+  onRegister?: () => void
 }
 
-export function LoginPage({ onLoggedIn, onRegister }: Props) {
+export function LoginPage({ notice, onLoggedIn, onRegister }: Props) {
   const [input, setInput] = useState<LoginInput>({ loginId: '', password: '' })
   const [errors, setErrors] = useState<Errors>({})
   const [failure, setFailure] = useState('')
@@ -80,6 +83,11 @@ export function LoginPage({ onLoggedIn, onRegister }: Props) {
     <main className="entry">
       <EntryHeader />
       <h1>ログイン画面</h1>
+      {notice && (
+        <p className="entry-notice" role="alert">
+          {notice}
+        </p>
+      )}
       <form ref={formRef} onSubmit={submit} noValidate>
         <TextField label="ログイン ID" hint="登録の時に決めた、半角の英数字" autoComplete="username" {...fieldProps('loginId')} />
         <TextField
@@ -100,9 +108,11 @@ export function LoginPage({ onLoggedIn, onRegister }: Props) {
         </Button>
       </form>
       <p className="entry-help">ID やパスワードを忘れた時は、先生に伝えてください</p>
-      <Button look="link" onClick={onRegister}>
-        はじめての人は登録へ
-      </Button>
+      {onRegister && (
+        <Button look="link" onClick={onRegister}>
+          はじめての人は登録へ
+        </Button>
+      )}
     </main>
   )
 }

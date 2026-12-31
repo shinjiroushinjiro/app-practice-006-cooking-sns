@@ -5,6 +5,8 @@ import { LogoutButton } from '../components/LogoutButton.tsx'
 import { PostCard } from '../components/PostCard.tsx'
 
 type Props = {
+  /** 掲載して戻ってきた時は true。「掲載しました」を出す */
+  posted: boolean
   /** 「写真を載せる」を押した時。今の一番新しい投稿の番号を渡す（投稿できたかを確かめるため） */
   onCompose: (newestId: number) => void
   /** ログインが切れた時 */
@@ -20,7 +22,7 @@ const sampleNotices = [
 ]
 
 /** みんなの一覧 */
-export function HomePage({ onCompose, onExpired, onLoggedOut }: Props) {
+export function HomePage({ posted, onCompose, onExpired, onLoggedOut }: Props) {
   const [tab, setTab] = useState<'all' | 'notice'>('all')
   const [posts, setPosts] = useState<Post[]>([])
   const [hasMore, setHasMore] = useState(false)
@@ -78,9 +80,11 @@ export function HomePage({ onCompose, onExpired, onLoggedOut }: Props) {
             お知らせ
           </button>
         </div>
-        <button type="button" className="me" aria-label="自分のページ" onClick={() => setIconPressed(true)}>
+        <button type="button" className="me" onClick={() => setIconPressed(true)}>
           <span className="avatar" aria-hidden="true" />
           {[...name].slice(0, 3).join('')}
+          {/* 見えている名前も読み上げに入れる（声で押す人が、見えている文字で呼べるように） */}
+          <span className="visually-hidden">{name && '、'}自分のページ</span>
         </button>
       </header>
       <h1 className="visually-hidden">{tab === 'all' ? 'みんな' : 'お知らせ'}</h1>
@@ -101,6 +105,11 @@ export function HomePage({ onCompose, onExpired, onLoggedOut }: Props) {
         </>
       ) : (
         <>
+          {posted && (
+            <p className="card card-posted" role="status">
+              掲載しました
+            </p>
+          )}
           {posts.map((post) => (
             <PostCard post={post} key={post.id} />
           ))}
