@@ -262,6 +262,67 @@ body:has(.home) {
   cursor: pointer;
 }
 
+/* 自分のページの上の部分。投稿は一覧と同じ見た目 */
+.my-head {
+  padding: 4px 16px 12px;
+}
+
+.my-back {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.my-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.my-who .avatar {
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--orange);
+}
+
+.my-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.my-name {
+  /* 名前を読み込むまでも、1 行分の高さを取っておく */
+  min-height: 1.6em;
+  font-size: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.my-who .button {
+  flex: none;
+  width: auto;
+}
+
+.my-note {
+  margin-top: 8px;
+  text-align: center;
+}
+
+.my-tabs {
+  display: flex;
+  margin-top: 16px;
+}
+
+.my-compose {
+  padding: 8px 16px;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
