@@ -131,6 +131,8 @@ body:has(.home) {
 .home-bar {
   position: sticky;
   top: 0;
+  /* 無いと、後ろに並ぶ写真（.photo）が上に重なる */
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 8px;
