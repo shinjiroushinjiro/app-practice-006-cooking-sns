@@ -1,5 +1,13 @@
 import { createContext, use, useEffect, useLayoutEffect, useState } from 'react'
-import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router'
+import {
+  createBrowserRouter,
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  useParams,
+} from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { refresh, type RefreshResult } from './api/auth.ts'
 import { forgetIcons } from './api/icons.ts'
@@ -342,10 +350,13 @@ function Detail() {
   const id = useParams().id
   const close = useClose()
   const openAuthor = useOpenAuthor('post')
+  // 一覧のコメントのボタンから開いた時だけ PUSH。「戻る」や再読み込みで開いた時は POP
+  const fromButton = useNavigationType() === 'PUSH'
   return (
     <DetailPage
       key={id}
       postId={Number(id)}
+      fromButton={fromButton}
       entered={entered}
       expired={expired !== null}
       onChanged={updateKept}

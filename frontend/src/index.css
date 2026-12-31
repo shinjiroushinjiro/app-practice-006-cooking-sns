@@ -430,14 +430,19 @@ button.card-author {
   text-align: center;
 }
 
-/* 上に固定したお知らせの印 */
+/* 上に固定したお知らせの印。ボタンに見えないように、塗らず、角もボタンより小さくする */
 .news-mark {
   width: fit-content;
   margin-bottom: 8px;
-  padding: 4px 12px;
-  border-radius: 12px;
-  background: var(--orange);
+  padding: 2px 12px;
+  border: 2px solid var(--orange);
+  border-radius: 4px;
+  background: var(--cream);
   font-weight: 700;
+}
+
+.news-body {
+  margin-top: 8px;
 }
 
 /* 「キーワードで探す」の欄 */
@@ -462,12 +467,13 @@ button.card-author {
   flex: 1;
   min-width: 0;
   padding: 0 12px;
+  border: 2px solid var(--field-line);
   /* iPhone の Safari が付ける丸い形を消す */
   appearance: none;
 }
 
 .find input[aria-invalid='true'] {
-  border: 2px solid var(--red);
+  border-color: var(--red);
 }
 
 .find button {
@@ -689,6 +695,10 @@ button.card-author {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.pics + input + .field-hint {
+  margin-top: 8px;
 }
 
 .pics img,
