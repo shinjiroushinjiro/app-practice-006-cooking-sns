@@ -643,9 +643,14 @@ button.card-author {
 .photo-missing {
   display: block;
   width: 100%;
-  /* どの幅のスマホでも同じ形。スマホの横向きの写真が、ほぼ全部見える */
+  /* どの幅のスマホでも同じ形 */
   aspect-ratio: 4 / 3;
-  object-fit: cover;
+}
+
+/* 切らずに全体を見せる。形が合わない写真は、余った所がクリーム色になる */
+.photo-image {
+  object-fit: contain;
+  background: var(--cream);
 }
 
 .photo-loading,
