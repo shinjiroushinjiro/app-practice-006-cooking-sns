@@ -10,7 +10,8 @@
 
 ## 構成と確認のコマンド
 - `frontend/`（画面）・`backend/`（API）・`docker-compose.yml`（手元の DB）。詳しい木は要件定義書の 10 章
-- 画面（`frontend` で）: `npm run lint`・`npm run build`（画面の部品ごとの自動テストは作らない。通しのテストは要件定義書の 9 章）
+- 画面（`frontend` で）: `npm run lint`・`npm run build`（画面の部品ごとの自動テストは作らない）
+- 通しのテスト（`frontend` で）: `npm run e2e`。先に Docker を起動し、手元の DB・API・画面は止めておく（同じポートを使うため。動いていると、書き込まずに失敗で止まる）
 - API（`backend` で）: `.\gradlew.bat build`（テストは使い捨ての DB を使うので、先に Docker を起動する）
 - 手元の DB: 一番上で `docker compose up -d`・`docker compose stop`。`.env` は `.env.example` をコピーして作る
 - `docker compose down -v` やボリュームの削除は、記録が消えるので実行しない。

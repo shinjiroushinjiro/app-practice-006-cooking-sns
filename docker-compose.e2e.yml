@@ -1,0 +1,24 @@
+# 通しのテスト専用の、使い捨ての DB。テストが自分で起動して消す（frontend/e2e/api.ts）
+# いつもの DB とは名前（hinata_e2e）も置き場も別。中身はメモリーだけに置き、止めると消える
+name: hinata-e2e
+
+services:
+  db:
+    # いつもの DB（docker-compose.yml）と同じ版にする
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: hinata_e2e
+      POSTGRES_USER: e2e
+      # 動かすたびに、frontend/playwright.config.ts がランダムに作る
+      POSTGRES_PASSWORD: ${E2E_DB_PASSWORD:?npm run e2e から動かしてください}
+    ports:
+      # いつもの DB が動いている時は、ここで失敗して止まる（取り違えて書き込まないため）
+      - "127.0.0.1:5432:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      # 準備の途中の DB は 127.0.0.1 で答えないので、使えるようになるまで待てる
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "e2e", "-d", "hinata_e2e"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
