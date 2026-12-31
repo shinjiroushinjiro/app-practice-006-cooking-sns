@@ -17,12 +17,14 @@ type Props = PostListState & {
   deletedIds?: number[]
   /** 1 件も無い時の文 */
   emptyText?: string
+  /** 「保存した料理」の時は true */
+  inSaved?: boolean
 }
 
 /** 投稿の一覧と、その下の「もっと見る」や知らせ */
 export function PostList(props: Props) {
-  const { posts, hasMore, state, load, changeStamp, onExpired, onOpen, onAuthor, foot, deletedIds = [] } = props
-  const { emptyText = 'まだ投稿はありません' } = props
+  const { posts, hasMore, state, load, change, onExpired, onOpen, onAuthor, foot, deletedIds = [] } = props
+  const { emptyText = 'まだ投稿はありません', inSaved } = props
   return (
     <>
       {posts.map((post) =>
@@ -33,7 +35,8 @@ export function PostList(props: Props) {
         ) : (
           <PostCard
             post={post}
-            onStamped={changeStamp}
+            inSaved={inSaved}
+            onChanged={change}
             onExpired={onExpired}
             onOpen={() => onOpen(post)}
             onAuthor={onAuthor && (() => onAuthor(post))}

@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { getPosts, type PageResult } from '../api/posts.ts'
 import { getMe, type MeResult, type Profile } from '../api/users.ts'
+import type { Author } from '../components/AuthorName.tsx'
 import { Avatar } from '../components/Avatar.tsx'
 import { Button } from '../components/Button.tsx'
+import { keptList } from '../components/keptLists.ts'
 import { LogoutButton } from '../components/LogoutButton.tsx'
 import { PostActions } from '../components/PostActions.tsx'
 import { PostList } from '../components/PostList.tsx'
-import { usePostList } from '../components/usePostList.ts'
+import { SavedPosts } from '../components/SavedPosts.tsx'
+import { useListKey, usePostList } from '../components/usePostList.ts'
 
 type Props = {
   /** 掲載や保存をして戻ってきた時の知らせ。無い時は null */
@@ -19,6 +22,8 @@ type Props = {
   onEdit: (id: number) => void
   /** 投稿の詳細を開く時 */
   onOpen: (id: number) => void
+  /** 「保存した料理」で、ほかの人の名前を押した時 */
+  onAuthor: (author: Author) => void
   /** 投稿が 0 件の時の「写真を載せる」を押した時 */
   onCompose: () => void
   onBack: () => void
@@ -29,8 +34,11 @@ type Props = {
 
 /** 自分のページ。自分の投稿と、ログアウト */
 export function MyPage(props: Props) {
-  const { notice, backLabel, onEditProfile, onEdit, onOpen, onCompose, onBack, onExpired, onLoggedOut } = props
-  const [tab, setTab] = useState<'mine' | 'saved'>('mine')
+  const { notice, backLabel, onEditProfile, onEdit, onOpen, onAuthor, onCompose, onBack } = props
+  const { onExpired, onLoggedOut } = props
+  const savedKey = useListKey('saved')
+  // 「保存した料理」から開いた画面から戻った時は、同じ方を見せる
+  const [tab, setTab] = useState<'mine' | 'saved'>(() => (keptList(savedKey) ? 'saved' : 'mine'))
   const [profile, setProfile] = useState<Profile | null>(null)
   const [deletedIds, setDeletedIds] = useState<number[]>([])
   const myId = useRef<number | null>(null)
@@ -106,9 +114,15 @@ export function MyPage(props: Props) {
       </div>
 
       {tab === 'saved' ? (
-        <p className="home-note" role="status">
-          保存した料理は開発中です
-        </p>
+        <SavedPosts
+          onOpen={onOpen}
+          onAuthor={onAuthor}
+          onMine={() => {
+            setTab('mine')
+            window.scrollTo(0, 0)
+          }}
+          onExpired={onExpired}
+        />
       ) : (
         <>
           {notice && (

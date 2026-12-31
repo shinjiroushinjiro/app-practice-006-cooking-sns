@@ -134,6 +134,12 @@ public class PostController {
 		return page(posts.findByAuthorBefore(userId(jwt), id, orNewest(before), PAGE_SIZE + 1));
 	}
 
+	/** 本人が保存した投稿だけ。形と読み方は上と同じ。ほかの人の分を見る窓口は無い。 */
+	@GetMapping("/api/me/pins")
+	Page listPinned(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) Long before) {
+		return page(posts.findPinnedBefore(userId(jwt), orNewest(before), PAGE_SIZE + 1));
+	}
+
 	private static long orNewest(Long before) {
 		return (before == null) ? Long.MAX_VALUE : before;
 	}

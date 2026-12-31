@@ -15,7 +15,12 @@ export type Post = {
   /** いつも 3 種類。並ぶ順 */
   stamps: Stamp[]
   commentCount: number
+  /** 自分が保存しているか */
+  pinned: boolean
 }
+
+/** 投稿の一部を差し替える関数。スタンプと保存を同時に送っていても、ほかの所を古い内容で上書きしないため */
+export type PostChange = (post: Post) => Post
 
 /** 1 種類のスタンプを差し替えた投稿 */
 export function withStamp(post: Post, stamp: Stamp): Post {
@@ -55,6 +60,11 @@ export async function getPosts(before?: number, authorId?: number): Promise<Page
 /** 料理名か感想に word が入っている投稿だけ。word が空なら全部 */
 export async function searchPosts(word: string, before?: number): Promise<PageResult> {
   return readPage('/api/posts', before, word)
+}
+
+/** 自分が保存した投稿だけ */
+export async function getPinnedPosts(before?: number): Promise<PageResult> {
+  return readPage('/api/me/pins', before)
 }
 
 async function readPage(path: string, before?: number, word = ''): Promise<PageResult> {

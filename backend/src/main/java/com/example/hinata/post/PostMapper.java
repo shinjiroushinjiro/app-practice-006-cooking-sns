@@ -92,6 +92,18 @@ public interface PostMapper {
 			""")
 	List<Row> findByAuthorBefore(long viewerId, long authorId, long before, int limit);
 
+	/** 見ている人が保存した投稿だけを、同じ順に（保存した順ではない）。 */
+	@Select("""
+			select p.id, p.user_id, u.name, p.dish_name, p.body, p.created_at, p.user_id = #{viewerId} as mine
+			from pins n
+			join posts p on p.id = n.post_id
+			join users u on u.id = p.user_id
+			where n.user_id = #{viewerId} and n.post_id < #{before}
+			order by n.post_id desc
+			limit #{limit}
+			""")
+	List<Row> findPinnedBefore(long viewerId, long before, int limit);
+
 	/** 写真の行を足して、番号を返す。 */
 	@Select(value = """
 			insert into post_images (post_id, path, position)
