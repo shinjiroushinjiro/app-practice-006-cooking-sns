@@ -76,6 +76,7 @@
 - 強制プッシュと、決まったポート以外での起動は、`.claude/settings.json` と `.claude/hooks/` で止まる。main への直接の操作、ユーザーフォルダーの場所の混入、コミット・プッシュ・PR の作成をつなげた命令は、全アプリ共通のフック（`~/.claude/hooks/`）で止まる。main は GitHub のルールセットでも守る。フックは全部の書き方を止められるわけではない。
 - マージが済んでいない手元の枝の削除（`git branch -d`・`-D`）は、`.claude/hooks/block-unmerged-branch-delete.ps1` で止まる（2026-12-31 から、このアプリだけで試す）。「Squash and merge」の枝は、マージ済みでも止まる。GitHub 側の枝の削除は止めない。
 - フックを直したら `.claude/hooks/test-hooks.ps1` を動かす。
+- `aws` の命令、`terraform` の apply と destroy、Docker のボリュームを消す操作は、自動モードでも確認が出る（`.claude/settings.json` の `ask`。2026-12-31 にユーザーと決めた）。命令の書き方で見分けるので、違う書き方だと出ないことがある。スクリプトの中から動かさない。
 - ファイルの削除は、毎回確認が出る。頼まれたものだけを、対象を見てから消す。`node` や `python` の中から消す方法は止められないので使わない。
 
 ## サーバーのポート（必須）
