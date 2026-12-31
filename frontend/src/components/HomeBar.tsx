@@ -15,6 +15,8 @@ type Props = {
 /** 「みんな／お知らせ」の切り替えと、自分のアイコン */
 export function HomeBar({ tab, me, onTab, onMyPage }: Props) {
   const name = me?.name ?? ''
+  // 「ゆい（」のように、かっこの途中で切れないようにする（かっこで始まる名前は、そのまま）
+  const shortName = [...(name.split(/[（(]/)[0] || name)].slice(0, 3).join('')
   return (
     <header className="home-bar">
       <div className="tabs">
@@ -27,7 +29,7 @@ export function HomeBar({ tab, me, onTab, onMyPage }: Props) {
       </div>
       <button type="button" className="me" onClick={onMyPage}>
         <Avatar userId={me?.id} />
-        {[...name].slice(0, 3).join('')}
+        {shortName}
         {/* 見えている名前も読み上げに入れる（声で押す人が、見えている文字で呼べるように） */}
         <span className="visually-hidden">{name && '、'}自分のページ</span>
       </button>

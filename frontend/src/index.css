@@ -53,10 +53,15 @@ input:focus-visible {
   width: 100%;
   min-height: 48px;
   padding: 0 16px;
-  border: 1px solid var(--button-line);
+  border: 1px solid var(--field-line);
   border-radius: 12px;
   background: #fff;
   cursor: pointer;
+}
+
+/* 白の上のふつうのボタンは、写真と料理名を引き立てるために薄い枠。クリーム色の上では消えかけるので使わない */
+:is(.card, .dialog) .button:not(.button-primary, .button-danger, .button-link) {
+  border-color: var(--button-line);
 }
 
 .button-primary {
@@ -157,14 +162,14 @@ body:has(.home) {
   flex: 1;
   height: 44px;
   border: 1px solid var(--field-line);
-  border-radius: 14px;
+  border-radius: 12px;
   background: #fff;
 }
 
 .tabs button {
   flex: 1;
   border: 4px solid transparent;
-  border-radius: 14px;
+  border-radius: 12px;
   background: none;
   background-clip: padding-box;
   cursor: pointer;
@@ -589,8 +594,6 @@ button.card-author {
 .my-who .button {
   flex: none;
   width: auto;
-  /* クリーム色の上では薄い枠が消えかけるので、切り替えの枠とそろえる */
-  border-color: var(--field-line);
 }
 
 .my-tabs {
@@ -628,14 +631,19 @@ button.card-author {
   border-color: var(--red);
 }
 
-/* 写真。「投稿を直す」では画面の幅いっぱい、投稿の中では枠の幅いっぱい */
+/* 写真。「投稿を直す」では余白が背景と同じ色なので、枠で囲む。投稿の中では枠の幅いっぱい */
 .photo {
   position: relative;
-  margin: 12px -16px 0;
+  margin-top: 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  overflow: hidden;
 }
 
 .card .photo {
   margin: 12px -12px 0;
+  border: 0;
+  border-radius: 0;
 }
 
 .photo-image,
@@ -671,7 +679,8 @@ button.card-author {
 
 .photo-arrow {
   position: absolute;
-  bottom: 8px;
+  /* 高さの真ん中。下に置くと、横長の写真で、写真と余白の境目をまたぐ */
+  top: calc(50% - 24px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -686,20 +695,12 @@ button.card-author {
   cursor: pointer;
 }
 
+/* 投稿の中の、文とボタンの端にそろえる */
 .photo-arrow.prev {
-  left: 16px;
-}
-
-.photo-arrow.next {
-  right: 16px;
-}
-
-/* 投稿の中では、文とボタンの端にそろえる */
-.card .photo-arrow.prev {
   left: 12px;
 }
 
-.card .photo-arrow.next {
+.photo-arrow.next {
   right: 12px;
 }
 
@@ -738,7 +739,7 @@ button.card-author {
 
 .pic-add {
   padding: 0;
-  border: 2px dashed var(--orange);
+  border: 2px dashed var(--field-line);
   background: #fff;
   cursor: pointer;
 }
