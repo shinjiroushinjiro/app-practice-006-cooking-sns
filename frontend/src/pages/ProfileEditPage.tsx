@@ -34,7 +34,7 @@ type Props = {
   onExpired: (doing: 'reading' | 'writing') => void
 }
 
-/** 自分の名前と一言を直す画面。開くたびに今の中身を読む */
+/** プロフィール（アイコン・名前・一言）を直す画面。開くたびに今の中身を読む */
 export function ProfileEditPage({ expired, onSaved, onClose, onExpired }: Props) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [state, setState] = useState<'loading' | 'failed'>('loading')
@@ -63,7 +63,7 @@ export function ProfileEditPage({ expired, onSaved, onClose, onExpired }: Props)
 
   return (
     <main className="entry compose">
-      <h1>名前と一言を直す</h1>
+      <h1>プロフィールを直す</h1>
       {profile ? (
         <ProfileForm
           profile={profile}

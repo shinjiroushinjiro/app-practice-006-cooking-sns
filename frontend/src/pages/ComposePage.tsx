@@ -155,10 +155,10 @@ export function ComposePage({ newestId, expired, onPosted, onClose, onExpired }:
     if (result === 'logged_out') {
       onExpired()
     } else if (result === 'refused') {
-      setFailure('投稿できませんでした。\n写真と料理名と感想を確かめてください')
+      setFailure('掲載できませんでした。\n写真と料理名と感想を確かめてください')
     } else {
       setUnsure(true)
-      setFailure('投稿できたか確かめられませんでした。\n書いた内容は残っています')
+      setFailure('掲載できたか確かめられませんでした。\n書いた内容は残っています')
     }
   }
 

@@ -16,7 +16,7 @@ type Props = {
   /** 掲載や保存をして戻ってきた時の知らせ。無い時は null */
   notice: string | null
   backLabel: string
-  /** 名前と一言を直す時 */
+  /** プロフィールの「直す」を押した時 */
   onEditProfile: () => void
   /** 投稿の「直す」を押した時 */
   onEdit: (id: number) => void
@@ -97,7 +97,7 @@ export function MyPage(props: Props) {
               {profile && <p className="my-bio">{profile.bio || '一言はまだありません'}</p>}
             </div>
           </div>
-          <Button aria-label="名前と一言を直す" onClick={onEditProfile}>
+          <Button aria-label="プロフィールを直す" onClick={onEditProfile}>
             直す
           </Button>
         </div>
