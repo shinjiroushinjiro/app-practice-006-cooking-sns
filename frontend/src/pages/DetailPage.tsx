@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { getDetail, sendComment, type Comment, type DetailResult } from '../api/comments.ts'
 import { withStamp, type Post } from '../api/posts.ts'
+import type { Stamp } from '../api/stamps.ts'
 import { Button } from '../components/Button.tsx'
 import { CommentItem } from '../components/CommentItem.tsx'
 import { LeaveConfirm } from '../components/LeaveConfirm.tsx'
@@ -12,6 +13,9 @@ const COMMENT_MAX = 200
 
 const GONE = 'この投稿は消されています'
 
+/** 送った結果。yes は届いた、no は届いていない、unknown は分からない */
+type SendOutcome = 'yes' | 'no' | 'unknown' | 'refused' | 'not_found' | 'logged_out'
+
 type Props = {
   postId: number
   /** ログインした回数。入り直したら、書いた文は残して、投稿とコメントを読み直す */
@@ -20,6 +24,8 @@ type Props = {
   expired: boolean
   /** 投稿を読んだ時と、スタンプやコメントの件数が変わった時 */
   onChanged: (post: Post) => void
+  /** スタンプが届いた時。この画面を閉じた後に届いても呼ぶ */
+  onStamped: (postId: number, stamp: Stamp) => void
   /** 投稿が消されていた時 */
   onGone: () => void
   /** 前の画面へ戻る。書きかけがある時は、確認の窓で止まる */
@@ -28,7 +34,7 @@ type Props = {
 }
 
 /** 投稿の詳細。コメントを読む・書く・消す */
-export function DetailPage({ postId, entered, expired, onChanged, onGone, onClose, onExpired }: Props) {
+export function DetailPage({ postId, entered, expired, onChanged, onStamped, onGone, onClose, onExpired }: Props) {
   const [post, setPost] = useState<Post | null>(null)
   const [comments, setComments] = useState<Comment[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'failed' | 'gone'>('loading')
@@ -43,6 +49,8 @@ export function DetailPage({ postId, entered, expired, onChanged, onGone, onClos
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const never = useRef(false)
+  // この画面で、スタンプやコメントを変えた回数
+  const changes = useRef(0)
   const bodyId = useId()
 
   const written = body.trim() !== ''
@@ -69,10 +77,17 @@ export function DetailPage({ postId, entered, expired, onChanged, onGone, onClos
     }
   }
 
+  /** 今の投稿とコメントを読む。待つ間にこの画面で変えたら、古い返事で上書きしないように読み直す */
+  async function read(): Promise<DetailResult> {
+    const before = changes.current
+    const result = await getDetail(postId)
+    return result.status === 'ok' && changes.current !== before ? read() : result
+  }
+
   // 開いた時と、ログインし直した時と、「もう一度」を押した時に読む
   useEffect(() => {
     let old = false
-    getDetail(postId).then((result) => {
+    read().then((result) => {
       if (!old) {
         apply(result)
       }
@@ -92,10 +107,10 @@ export function DetailPage({ postId, entered, expired, onChanged, onGone, onClos
   }, [post, comments])
 
   /** 前の送信で届いていたか。読み直して、同じ文の自分のコメントが増えていれば届いている */
-  async function alreadySent(sent: string, after: number): Promise<'yes' | 'no' | 'unknown' | 'logged_out'> {
-    const result = await getDetail(postId)
+  async function alreadySent(sent: string, after: number): Promise<SendOutcome> {
+    const result = await read()
     if (result.status !== 'ok') {
-      return result.status === 'logged_out' ? 'logged_out' : 'unknown'
+      return result.status === 'failed' ? 'unknown' : result.status
     }
     setPost(result.post)
     setComments(result.comments)
@@ -119,25 +134,20 @@ export function DetailPage({ postId, entered, expired, onChanged, onGone, onClos
     setSending(true)
     const after = unsureAfter ?? comments.at(-1)?.id ?? 0
     // 二重に載らないように、送り直す前に確かめる。確かめられない時は、送らない
-    let outcome = unsureAfter === null ? 'no' : await alreadySent(sent, after)
+    let outcome: SendOutcome = unsureAfter === null ? 'no' : await alreadySent(sent, after)
     if (outcome === 'no') {
       const result = await sendComment(postId, sent)
       if (result.status === 'created') {
-        setComments((shown) => [...shown, result.comment])
+        changes.current++
+        // 同時に読み直した返事に、もう入っていることがある
+        setComments((shown) => [...shown.filter((each) => each.id !== result.comment.id), result.comment])
         outcome = 'yes'
       } else if (result.status === 'unknown') {
         outcome = await alreadySent(sent, after)
         // 送った後に確かめて無かった時も、遅れて届くことがあるので、送り直す前にもう一度確かめる
         setUnsureAfter(after)
-      } else if (result.status === 'logged_out') {
-        outcome = 'logged_out'
       } else {
-        setSending(false)
-        if (result.status === 'not_found') {
-          onGone()
-        }
-        setFailure(result.status === 'not_found' ? GONE : '送れませんでした。\nコメントを確かめてください')
-        return
+        outcome = result.status
       }
     }
     setSending(false)
@@ -146,12 +156,24 @@ export function DetailPage({ postId, entered, expired, onChanged, onGone, onClos
       setUnsureAfter(null)
     } else if (outcome === 'logged_out') {
       expire()
+    } else if (outcome === 'not_found') {
+      onGone()
+      setFailure(GONE)
+    } else if (outcome === 'refused') {
+      setFailure('送れませんでした。\nコメントを確かめてください')
     } else {
       setFailure('送れませんでした')
     }
   }
 
+  function stamped(stamp: Stamp) {
+    changes.current++
+    setPost((shown) => shown && withStamp(shown, stamp))
+    onStamped(postId, stamp)
+  }
+
   function removed(id: number) {
+    changes.current++
     // 確認の窓が閉じてから移すため、すぐに描く
     flushSync(() => {
       setComments((shown) => shown.filter((each) => each.id !== id))
@@ -174,7 +196,7 @@ export function DetailPage({ postId, entered, expired, onChanged, onGone, onClos
         <>
           <PostCard
             post={post}
-            onStamped={(_, stamp) => setPost((shown) => shown && withStamp(shown, stamp))}
+            onStamped={(_, stamp) => stamped(stamp)}
             onExpired={expire}
           />
           <section className="card comments">

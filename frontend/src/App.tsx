@@ -3,7 +3,7 @@ import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate, usePar
 import { RouterProvider } from 'react-router/dom'
 import { refresh, type RefreshResult } from './api/auth.ts'
 import { setAccessToken } from './api/session.ts'
-import { forgetList, removeKept, updateKept } from './components/keptLists.ts'
+import { forgetLists, removeKept, spreadStamp, updateKept } from './components/keptLists.ts'
 import { ComposePage } from './pages/ComposePage.tsx'
 import { DetailPage } from './pages/DetailPage.tsx'
 import { EditPage } from './pages/EditPage.tsx'
@@ -200,6 +200,7 @@ function Detail() {
       entered={entered}
       expired={expired !== null}
       onChanged={updateKept}
+      onStamped={spreadStamp}
       onGone={() => removeKept(Number(id))}
       onClose={close}
       onExpired={expire}
@@ -237,7 +238,7 @@ function App() {
   function enter(token: string) {
     setAccessToken(token)
     // 別の人が入り直した時に、前の人の一覧を見せない
-    forgetList()
+    forgetLists()
     setEntered((count) => count + 1)
     setExpired(null)
     setAuth('in')

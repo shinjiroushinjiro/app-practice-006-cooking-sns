@@ -1,4 +1,5 @@
-import type { Post } from '../api/posts.ts'
+import { withStamp, type Post } from '../api/posts.ts'
+import type { Stamp } from '../api/stamps.ts'
 
 /** 一覧と自分のページ */
 export type ListName = 'all' | 'mine'
@@ -26,13 +27,26 @@ export function keptList(name: ListName) {
   return kept.get(name)
 }
 
-/** 覚えた物を捨てる。名前を渡さない時は全部（ログインした人が変わった時） */
-export function forgetList(name?: ListName) {
-  if (name) {
-    kept.delete(name)
-  } else {
-    kept.clear()
+/** 覚えた物を全部捨てる。どれかの一覧に戻った時（使わなかった分も、後で古い物を見せないため）と、ログインした時 */
+export function forgetLists() {
+  kept.clear()
+}
+
+type StampListener = (postId: number, stamp: Stamp) => void
+const listeners = new Set<StampListener>()
+
+/** 今出ている一覧が、スタンプの知らせを受け取る。返す関数でやめる */
+export function listenStamps(listener: StampListener) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
   }
+}
+
+/** 届いたスタンプを、覚えた一覧と、今出ている一覧に入れる。返事の前に、一覧と詳細を行き来することがあるため */
+export function spreadStamp(postId: number, stamp: Stamp) {
+  replace((posts) => posts.map((each) => (each.id === postId ? withStamp(each, stamp) : each)))
+  listeners.forEach((listener) => listener(postId, stamp))
 }
 
 /** 詳細で変わったスタンプとコメントの件数を、覚えた一覧にも入れる */

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { withStamp, type PageResult, type Post } from '../api/posts.ts'
 import type { Stamp } from '../api/stamps.ts'
-import { forgetList, keptList, scrollBack, type ListName } from './keptLists.ts'
+import { forgetLists, keptList, listenStamps, scrollBack, spreadStamp, type ListName } from './keptLists.ts'
 
 export type PostListState = {
   posts: Post[]
@@ -40,8 +40,8 @@ export function usePostList(
 
   // 開いた時に 1 回だけ読む
   useEffect(() => {
+    forgetLists()
     if (kept) {
-      forgetList(name)
       scrollBack(kept)
       return
     }
@@ -55,9 +55,13 @@ export function usePostList(
     readPage(before).then((result) => apply(result, before))
   }
 
-  function changeStamp(postId: number, stamp: Stamp) {
-    setPosts((shown) => shown.map((post) => (post.id === postId ? withStamp(post, stamp) : post)))
-  }
+  useEffect(
+    () =>
+      listenStamps((postId, stamp) =>
+        setPosts((shown) => shown.map((post) => (post.id === postId ? withStamp(post, stamp) : post))),
+      ),
+    [],
+  )
 
-  return { posts, hasMore, state, load, changeStamp }
+  return { posts, hasMore, state, load, changeStamp: spreadStamp }
 }
