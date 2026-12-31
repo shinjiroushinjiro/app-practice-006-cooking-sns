@@ -239,11 +239,12 @@ abstract class PostApiTestSupport extends AuthApiTestSupport {
 
 	// ---- 返事を読む ----
 
-	/** 1 件の形。決めた項目だけで、ログイン ID や利用者の番号などの余分な物は返さない。 */
+	/** 1 件の形。決めた項目だけで、ログイン ID などの余分な物は返さない。書いた人の番号が合うかは ProfileTests。 */
 	static void assertPost(JsonNode post, String authorName, String dishName, String body, boolean mine) {
-		assertThat(post.propertyNames()).containsExactlyInAnyOrder("id", "authorName", "dishName", "body", "createdAt",
-				"mine", "imageIds", "stamps", "commentCount");
+		assertThat(post.propertyNames()).containsExactlyInAnyOrder("id", "authorId", "authorName", "dishName", "body",
+				"createdAt", "mine", "imageIds", "stamps", "commentCount");
 		assertThat(post.get("id").isIntegralNumber()).isTrue();
+		assertThat(post.get("authorId").isIntegralNumber()).isTrue();
 		assertThat(post.get("authorName").asString()).isEqualTo(authorName);
 		assertThat(post.get("dishName").asString()).isEqualTo(dishName);
 		assertThat(post.get("body").asString()).isEqualTo(body);

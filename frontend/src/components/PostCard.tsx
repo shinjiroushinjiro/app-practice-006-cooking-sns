@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { Post } from '../api/posts.ts'
 import type { Stamp } from '../api/stamps.ts'
 import { dateText, dateTimeText } from '../dateText.ts'
+import { AuthorName } from './AuthorName.tsx'
 import { Button } from './Button.tsx'
 import { PhotoSlider } from './PhotoSlider.tsx'
 import { StampButtons } from './StampButtons.tsx'
@@ -14,16 +15,17 @@ type Props = {
   onExpired: () => void
   /** コメントのボタンを押した時。詳細の画面では渡さない（ボタンを出さず、時刻も見せる） */
   onOpen?: () => void
+  /** 書いた人の名前を押した時。その人のページでは渡さない */
+  onAuthor?: () => void
   /** 一番下に出す物（「直す」「消す」や、自分のページへのリンク） */
   foot?: ReactNode
 }
 
-export function PostCard({ post, onStamped, onExpired, onOpen, foot }: Props) {
+export function PostCard({ post, onStamped, onExpired, onOpen, onAuthor, foot }: Props) {
   return (
     <article className="card" id={`post-${post.id}`}>
       <div className="card-who">
-        <span className="avatar" aria-hidden="true" />
-        <span className="card-name">{post.authorName}</span>
+        <AuthorName author={post} onOpen={onAuthor} />
         <time dateTime={post.createdAt}>{onOpen ? dateText(post.createdAt) : dateTimeText(post.createdAt)}</time>
       </div>
       {post.imageIds.length > 0 && <PhotoSlider imageIds={post.imageIds} dishName={post.dishName} />}

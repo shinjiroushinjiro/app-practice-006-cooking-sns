@@ -22,7 +22,7 @@ public interface CommentMapper {
 				select id, #{userId}, #{body} from target
 				returning id, user_id, body, created_at
 			)
-			select a.id, u.name, a.body, a.created_at, true as mine
+			select a.id, a.user_id, u.name, a.body, a.created_at, true as mine
 			from added a
 			join users u on u.id = a.user_id
 			""", affectData = true)
@@ -30,7 +30,7 @@ public interface CommentMapper {
 
 	/** その投稿のコメントを、古い順に全部。 */
 	@Select("""
-			select c.id, u.name, c.body, c.created_at, c.user_id = #{viewerId} as mine
+			select c.id, c.user_id, u.name, c.body, c.created_at, c.user_id = #{viewerId} as mine
 			from comments c
 			join users u on u.id = c.user_id
 			where c.post_id = #{postId}

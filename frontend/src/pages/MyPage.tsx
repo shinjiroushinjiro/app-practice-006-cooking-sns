@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { getMe, getPosts, type MeResult, type PageResult } from '../api/posts.ts'
+import { getPosts, type PageResult } from '../api/posts.ts'
+import { getMe, type MeResult, type Profile } from '../api/users.ts'
 import { Button } from '../components/Button.tsx'
-import { keepList } from '../components/keptLists.ts'
 import { LogoutButton } from '../components/LogoutButton.tsx'
 import { PostActions } from '../components/PostActions.tsx'
 import { PostList } from '../components/PostList.tsx'
@@ -11,6 +11,9 @@ import { usePostList } from '../components/usePostList.ts'
 type Props = {
   /** 掲載や保存をして戻ってきた時の知らせ。無い時は null */
   notice: string | null
+  backLabel: string
+  /** 名前と一言を直す時 */
+  onEditProfile: () => void
   /** 投稿の「直す」を押した時 */
   onEdit: (id: number) => void
   /** 投稿の詳細を開く時 */
@@ -24,15 +27,15 @@ type Props = {
 }
 
 /** 自分のページ。自分の投稿と、ログアウト */
-export function MyPage({ notice, onEdit, onOpen, onCompose, onBack, onExpired, onLoggedOut }: Props) {
+export function MyPage(props: Props) {
+  const { notice, backLabel, onEditProfile, onEdit, onOpen, onCompose, onBack, onExpired, onLoggedOut } = props
   const [tab, setTab] = useState<'mine' | 'saved'>('mine')
-  const [name, setName] = useState('')
-  const [editPressed, setEditPressed] = useState(false)
+  const [profile, setProfile] = useState<Profile | null>(null)
   const [deletedIds, setDeletedIds] = useState<number[]>([])
   const myId = useRef<number | null>(null)
-  const list = usePostList('mine', readPage, onExpired)
+  const list = usePostList(readPage, onExpired)
 
-  // 詳細から戻った時は、投稿を読み直さないので、名前だけを読む
+  // 詳細から戻った時は、投稿を読み直さないので、名前と一言だけを読む
   useEffect(() => {
     if (list.state === 'ready') {
       readMe()
@@ -43,8 +46,8 @@ export function MyPage({ notice, onEdit, onOpen, onCompose, onBack, onExpired, o
   async function readMe(): Promise<MeResult> {
     const result = await getMe()
     if (result.status === 'ok') {
-      myId.current = result.me.id
-      setName(result.me.name)
+      myId.current = result.profile.id
+      setProfile(result.profile)
     }
     return result
   }
@@ -56,7 +59,7 @@ export function MyPage({ notice, onEdit, onOpen, onCompose, onBack, onExpired, o
       if (result.status !== 'ok') {
         return result
       }
-      return getPosts(before, result.me.id)
+      return getPosts(before, result.profile.id)
     }
     return getPosts(before, myId.current)
   }
@@ -73,23 +76,22 @@ export function MyPage({ notice, onEdit, onOpen, onCompose, onBack, onExpired, o
       <h1 className="visually-hidden">自分のページ</h1>
       <div className="my-head">
         <button type="button" className="my-back" onClick={onBack}>
-          <span aria-hidden="true">‹ </span>一覧に戻る
+          <span aria-hidden="true">‹ </span>
+          {backLabel}
         </button>
         <div className="my-who">
-          <span className="avatar" aria-hidden="true" />
-          <div className="my-text">
-            <p className="my-name">{name}</p>
-            <p>一言は開発中です</p>
+          {/* アイコンや名前を押しても開く。読み上げとキーボードには、右の「直す」だけを案内する */}
+          <div className="my-touch" onClick={onEditProfile}>
+            <span className="avatar" aria-hidden="true" />
+            <div className="my-text">
+              <p className="my-name">{profile?.name}</p>
+              {profile && <p className="my-bio">{profile.bio || '一言はまだありません'}</p>}
+            </div>
           </div>
-          <Button aria-label="名前と一言を直す" onClick={() => setEditPressed(true)}>
+          <Button aria-label="名前と一言を直す" onClick={onEditProfile}>
             直す
           </Button>
         </div>
-        {editPressed && (
-          <p className="my-note" role="status">
-            名前と一言の「直す」は開発中です
-          </p>
-        )}
         <div className="my-tabs">
           <div className="tabs">
             <button type="button" aria-pressed={tab === 'mine'} onClick={() => setTab('mine')}>
@@ -119,8 +121,7 @@ export function MyPage({ notice, onEdit, onOpen, onCompose, onBack, onExpired, o
             onExpired={onExpired}
             onOpen={(post) => {
               // 「消しました」の知らせは、戻った時には出さない
-              const shown = list.posts.filter((each) => !deletedIds.includes(each.id))
-              keepList('mine', shown, list.hasMore, post.id)
+              list.keep(post.id, deletedIds)
               onOpen(post.id)
             }}
             foot={(post) => (

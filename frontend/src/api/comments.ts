@@ -3,6 +3,7 @@ import { authFetch } from './session.ts'
 
 export type Comment = {
   id: number
+  authorId: number
   authorName: string
   body: string
   createdAt: string

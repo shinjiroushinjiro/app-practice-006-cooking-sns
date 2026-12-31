@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { createPost, getPosts, type CreateResult, type PostInput } from '../api/posts.ts'
 import { Button } from '../components/Button.tsx'
+import { forgetLists } from '../components/keptLists.ts'
 import { LeaveConfirm } from '../components/LeaveConfirm.tsx'
 import { MAX_PHOTOS, PhotoPicker, type PickedPhoto } from '../components/PhotoPicker.tsx'
 import { PostFields } from '../components/PostFields.tsx'
@@ -111,6 +112,7 @@ export function ComposePage({ newestId, expired, onPosted, onClose, onExpired }:
     }
 
     setSending(true)
+    forgetLists()
     // 二重に載らないように、送り直す前にも確かめる。確かめられない時は、送らない
     const before = unsure ? await alreadyPosted(sent) : 'no'
     let result: CreateResult

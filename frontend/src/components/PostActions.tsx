@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { deletePost, type Post } from '../api/posts.ts'
 import { Button } from './Button.tsx'
 import { ConfirmDialog } from './ConfirmDialog.tsx'
+import { forgetLists } from './keptLists.ts'
 
 type Props = {
   post: Post
@@ -26,6 +27,7 @@ export function PostActions({ post, onEdit, onDeleted, onExpired }: Props) {
   async function confirm() {
     setFailure(null)
     setSending(true)
+    forgetLists()
     const result = await deletePost(post.id)
     setSending(false)
     if (result === 'failed') {

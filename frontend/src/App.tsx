@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate, usePar
 import { RouterProvider } from 'react-router/dom'
 import { refresh, type RefreshResult } from './api/auth.ts'
 import { setAccessToken } from './api/session.ts'
+import type { Author } from './components/AuthorName.tsx'
 import { forgetLists, removeKept, spreadStamp, updateKept } from './components/keptLists.ts'
 import { ComposePage } from './pages/ComposePage.tsx'
 import { DetailPage } from './pages/DetailPage.tsx'
@@ -11,7 +12,9 @@ import { HomePage } from './pages/HomePage.tsx'
 import { LoadingPage } from './pages/LoadingPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { MyPage } from './pages/MyPage.tsx'
+import { ProfileEditPage } from './pages/ProfileEditPage.tsx'
 import { RegisterPage } from './pages/RegisterPage.tsx'
+import { UserPage } from './pages/UserPage.tsx'
 
 type Auth = 'loading' | 'unreachable' | 'in' | 'out'
 
@@ -80,9 +83,24 @@ function Register() {
   return <RegisterPage onRegistered={enter} onLogin={() => navigate('/login')} />
 }
 
+/** 書いた人のページを開く。自分なら自分のページ。from は、戻るボタンの文を決めるため */
+function useOpenAuthor(from: 'list' | 'post') {
+  const { setDone } = use(SessionContext)
+  const navigate = useNavigate()
+  return (author: Author) => {
+    setDone(null)
+    navigate(author.mine ? '/me' : `/users/${author.authorId}`, { state: { from } })
+  }
+}
+
+function useBackLabel() {
+  return useLocation().state?.from === 'post' ? '投稿に戻る' : '一覧に戻る'
+}
+
 function Home() {
   const { done, expire, setDone } = use(SessionContext)
   const navigate = useNavigate()
+  const openAuthor = useOpenAuthor('list')
   return (
     <HomePage
       posted={done === 'posted'}
@@ -96,6 +114,7 @@ function Home() {
         setDone(null)
         navigate(`/posts/${id}`)
       }}
+      onAuthor={openAuthor}
       onExpired={() => expire('reading')}
     />
   )
@@ -105,11 +124,14 @@ function My() {
   const { entered, done, expire, leave, setDone } = use(SessionContext)
   const navigate = useNavigate()
   const close = useClose()
+  const backLabel = useBackLabel()
   return (
     <MyPage
       // ログインし直したら読み直す（別の人が入り直した時に、前の人の投稿を残さない）
       key={entered}
       notice={done && doneTexts[done]}
+      backLabel={backLabel}
+      onEditProfile={() => navigate('/me/edit')}
       onEdit={(id) => navigate(`/posts/${id}/edit`)}
       onOpen={(id) => {
         setDone(null)
@@ -123,6 +145,24 @@ function My() {
       }}
       onExpired={() => expire('reading')}
       onLoggedOut={leave}
+    />
+  )
+}
+
+function User() {
+  const { entered, expire } = use(SessionContext)
+  const navigate = useNavigate()
+  const id = useParams().id
+  const close = useClose()
+  const backLabel = useBackLabel()
+  return (
+    <UserPage
+      key={`${id}-${entered}`}
+      userId={Number(id)}
+      backLabel={backLabel}
+      onOpen={(postId) => navigate(`/posts/${postId}`)}
+      onBack={close}
+      onExpired={() => expire('reading')}
     />
   )
 }
@@ -189,10 +229,33 @@ function Edit() {
   )
 }
 
+function ProfileEdit() {
+  const { expired, expire, setDone } = use(SessionContext)
+  const close = useClose('/me')
+
+  // 前の知らせは、この画面を開いたら消す
+  useEffect(() => {
+    setDone(null)
+  }, [setDone])
+
+  return (
+    <ProfileEditPage
+      expired={expired !== null}
+      onSaved={() => {
+        setDone('saved')
+        close()
+      }}
+      onClose={close}
+      onExpired={expire}
+    />
+  )
+}
+
 function Detail() {
   const { entered, expired, expire } = use(SessionContext)
   const id = useParams().id
   const close = useClose()
+  const openAuthor = useOpenAuthor('post')
   return (
     <DetailPage
       key={id}
@@ -202,6 +265,7 @@ function Detail() {
       onChanged={updateKept}
       onStamped={spreadStamp}
       onGone={() => removeKept(Number(id))}
+      onAuthor={openAuthor}
       onClose={close}
       onExpired={expire}
     />
@@ -218,6 +282,8 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <Home /> },
       { path: '/me', element: <My /> },
+      { path: '/me/edit', element: <ProfileEdit /> },
+      { path: '/users/:id', element: <User /> },
       { path: '/posts/new', element: <Compose /> },
       { path: '/posts/:id', element: <Detail /> },
       { path: '/posts/:id/edit', element: <Edit /> },

@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { getDetail, sendComment, type Comment, type DetailResult } from '../api/comments.ts'
 import { withStamp, type Post } from '../api/posts.ts'
 import type { Stamp } from '../api/stamps.ts'
+import type { Author } from '../components/AuthorName.tsx'
 import { Button } from '../components/Button.tsx'
 import { CommentItem } from '../components/CommentItem.tsx'
 import { LeaveConfirm } from '../components/LeaveConfirm.tsx'
@@ -28,13 +29,16 @@ type Props = {
   onStamped: (postId: number, stamp: Stamp) => void
   /** 投稿が消されていた時 */
   onGone: () => void
+  /** 書いた人の名前を押した時。書きかけがある時は、確認の窓で止まる */
+  onAuthor: (author: Author) => void
   /** 前の画面へ戻る。書きかけがある時は、確認の窓で止まる */
   onClose: () => void
   onExpired: (doing: 'reading' | 'writing') => void
 }
 
 /** 投稿の詳細。コメントを読む・書く・消す */
-export function DetailPage({ postId, entered, expired, onChanged, onStamped, onGone, onClose, onExpired }: Props) {
+export function DetailPage(props: Props) {
+  const { postId, entered, expired, onChanged, onStamped, onGone, onAuthor, onClose, onExpired } = props
   const [post, setPost] = useState<Post | null>(null)
   const [comments, setComments] = useState<Comment[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'failed' | 'gone'>('loading')
@@ -198,6 +202,7 @@ export function DetailPage({ postId, entered, expired, onChanged, onStamped, onG
             post={post}
             onStamped={(_, stamp) => stamped(stamp)}
             onExpired={expire}
+            onAuthor={() => onAuthor(post)}
           />
           <section className="card comments">
             <h2 ref={headingRef} tabIndex={-1}>
@@ -210,6 +215,7 @@ export function DetailPage({ postId, entered, expired, onChanged, onStamped, onG
                   comment={comment}
                   onDeleted={() => removed(comment.id)}
                   onExpired={expire}
+                  onAuthor={() => onAuthor(comment)}
                   key={comment.id}
                 />
               ))}

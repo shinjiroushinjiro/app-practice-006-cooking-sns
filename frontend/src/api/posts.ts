@@ -4,6 +4,7 @@ import type { Stamp } from './stamps.ts'
 
 export type Post = {
   id: number
+  authorId: number
   authorName: string
   dishName: string
   body: string
@@ -31,11 +32,6 @@ export type PostInput = {
 
 export type PageResult =
   | { status: 'ok'; posts: Post[]; hasMore: boolean }
-  | { status: 'logged_out' }
-  | { status: 'failed' }
-
-export type MeResult =
-  | { status: 'ok'; me: { id: number; name: string } }
   | { status: 'logged_out' }
   | { status: 'failed' }
 
@@ -153,22 +149,5 @@ export async function getImage(id: number): Promise<Blob | null> {
     return await response.blob()
   } catch {
     return null
-  }
-}
-
-/** 自分の番号と名前 */
-export async function getMe(): Promise<MeResult> {
-  try {
-    const response = await authFetch('/api/me')
-    if (response === 'logged_out') {
-      return { status: 'logged_out' }
-    }
-    if (response.status !== 200) {
-      return { status: 'failed' }
-    }
-    const { id, name } = await response.json()
-    return { status: 'ok', me: { id, name } }
-  } catch {
-    return { status: 'failed' }
   }
 }
