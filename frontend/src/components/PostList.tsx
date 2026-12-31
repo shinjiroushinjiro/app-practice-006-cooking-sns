@@ -2,12 +2,17 @@ import { Button } from './Button.tsx'
 import { PostCard } from './PostCard.tsx'
 import type { PostListState } from './usePostList.ts'
 
+type Props = PostListState & {
+  /** 投稿の「直す」を押した時。無い時は、ボタンを出さない */
+  onEdit?: (id: number) => void
+}
+
 /** 投稿の一覧と、その下の「もっと見る」や知らせ */
-export function PostList({ posts, hasMore, state, load }: PostListState) {
+export function PostList({ posts, hasMore, state, load, onEdit }: Props) {
   return (
     <>
       {posts.map((post) => (
-        <PostCard post={post} key={post.id} />
+        <PostCard post={post} onEdit={onEdit && (() => onEdit(post.id))} key={post.id} />
       ))}
       <div className="home-end">
         {state === 'loading' && <p role="status">読み込んでいます…</p>}

@@ -32,6 +32,15 @@ export type MeResult =
 /** created は投稿できた。unknown は、載ったかどうかが分からない（通信が切れた、サーバーの失敗） */
 export type CreateResult = 'created' | 'refused' | 'logged_out' | 'unknown'
 
+export type OwnPostResult =
+  | { status: 'ok'; post: Post }
+  | { status: 'not_found' }
+  | { status: 'logged_out' }
+  | { status: 'failed' }
+
+/** failed は、保存できたかどうかが分からない（通信が切れた、サーバーの失敗） */
+export type UpdateResult = 'saved' | 'refused' | 'forbidden' | 'not_found' | 'logged_out' | 'failed'
+
 /** 新しい順に 10 件。before を付けるとその番号より古い投稿、authorId を付けるとその人の投稿だけ */
 export async function getPosts(before?: number, authorId?: number): Promise<PageResult> {
   try {
@@ -71,6 +80,47 @@ export async function createPost(input: PostInput, photos: Blob[]): Promise<Crea
     return response.status === 400 || response.status === 413 ? 'refused' : 'unknown'
   } catch {
     return 'unknown'
+  }
+}
+
+/** 直すために、自分の投稿を 1 件読む。1 件だけの窓口はまだ無いので、一覧の「その番号まで」の先頭を使う */
+export async function getOwnPost(id: number): Promise<OwnPostResult> {
+  if (!Number.isSafeInteger(id)) {
+    return { status: 'not_found' }
+  }
+  const page = await getPosts(id + 1)
+  if (page.status !== 'ok') {
+    return page
+  }
+  const post = page.posts[0]
+  return post?.id === id && post.mine ? { status: 'ok', post } : { status: 'not_found' }
+}
+
+/** 料理名と感想を直す */
+export async function updatePost(id: number, input: PostInput): Promise<UpdateResult> {
+  try {
+    const response = await authFetch(`/api/posts/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    })
+    if (response === 'logged_out') {
+      return 'logged_out'
+    }
+    switch (response.status) {
+      case 200:
+        return 'saved'
+      case 400:
+        return 'refused'
+      case 403:
+        return 'forbidden'
+      case 404:
+        return 'not_found'
+      default:
+        return 'failed'
+    }
+  } catch {
+    return 'failed'
   }
 }
 

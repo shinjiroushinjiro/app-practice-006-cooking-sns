@@ -231,6 +231,10 @@ body:has(.home) {
   text-align: justify;
 }
 
+.card-edit {
+  margin-top: 12px;
+}
+
 .card-posted {
   padding: 12px 16px;
   font-weight: 700;
