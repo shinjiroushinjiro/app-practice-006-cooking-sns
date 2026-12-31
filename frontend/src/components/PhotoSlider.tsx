@@ -1,10 +1,20 @@
 import { useEffect, useState } from 'react'
 import { getImage } from '../api/posts.ts'
 
+/** 一度見た写真の枠の形（横 ÷ 縦）。次に開いた時、読み込み中も同じ高さにして、画面の位置がずれないようにする */
+const shapes = new Map<number, number>()
+
+/** 横の写真は、余白が出ないように写真の形に合わせる。4:3 より縦長にはせず、矢印がはみ出すほど細くもしない */
+function shapeOf(image: HTMLImageElement) {
+  return Math.min(5 / 2, Math.max(4 / 3, image.naturalWidth / image.naturalHeight))
+}
+
 /** 写真 1 枚。読めない時は、灰色の枠に文を出す */
 function Photo({ id, alt, hidden }: { id: number; alt: string; hidden: boolean }) {
   const [url, setUrl] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
+  // まだ分からない時は、CSS の 4:3
+  const [shape, setShape] = useState(() => shapes.get(id))
 
   useEffect(() => {
     let made: string | null = null
@@ -32,9 +42,23 @@ function Photo({ id, alt, hidden }: { id: number; alt: string; hidden: boolean }
     )
   }
   if (!url) {
-    return <div className="photo-loading" hidden={hidden} />
+    return <div className="photo-loading" style={{ aspectRatio: shape }} hidden={hidden} />
   }
-  return <img className="photo-image" src={url} alt={alt} hidden={hidden} onError={() => setFailed(true)} />
+  return (
+    <img
+      className="photo-image"
+      style={{ aspectRatio: shape }}
+      src={url}
+      alt={alt}
+      hidden={hidden}
+      onLoad={(event) => {
+        const next = shapeOf(event.currentTarget)
+        shapes.set(id, next)
+        setShape(next)
+      }}
+      onError={() => setFailed(true)}
+    />
+  )
 }
 
 /** 投稿の写真。2 枚以上の時は、左右の矢印で切り替える（最後の次は最初に戻る） */

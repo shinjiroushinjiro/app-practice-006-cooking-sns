@@ -631,7 +631,7 @@ button.card-author {
   border-color: var(--red);
 }
 
-/* 写真。「投稿を直す」では余白が背景と同じ色なので、枠で囲む。投稿の中では枠の幅いっぱい */
+/* 写真。「投稿を直す」では投稿と同じ枠で囲む。投稿の中では枠の幅いっぱい */
 .photo {
   position: relative;
   margin-top: 12px;
@@ -651,14 +651,14 @@ button.card-author {
 .photo-missing {
   display: block;
   width: 100%;
-  /* どの幅のスマホでも同じ形 */
+  /* 横長の写真は、読み込んだ後に写真の形へ変わる（PhotoSlider.tsx） */
   aspect-ratio: 4 / 3;
 }
 
-/* 切らずに全体を見せる。形が合わない写真は、余った所がクリーム色になる */
+/* 切らずに全体を見せる。縦の写真は、左右が白くなる */
 .photo-image {
   object-fit: contain;
-  background: var(--cream);
+  background: #fff;
 }
 
 .photo-loading,
@@ -679,7 +679,7 @@ button.card-author {
 
 .photo-arrow {
   position: absolute;
-  /* 高さの真ん中。下に置くと、横長の写真で、写真と余白の境目をまたぐ */
+  /* 高さの真ん中 */
   top: calc(50% - 24px);
   display: flex;
   align-items: center;
