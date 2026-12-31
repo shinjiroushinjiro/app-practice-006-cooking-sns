@@ -687,10 +687,12 @@ button.card-author {
   width: 48px;
   height: 48px;
   padding: 0;
-  /* 縁は矢印と同じ色。明るい写真では縁が、暗い写真では中のクリーム色が目立つ */
-  border: 1.5px solid var(--brown);
+  /* 料理より目立たないように、縁と矢印（同じこげ茶）も、中のクリーム色も透かす。
+     明るい写真では縁が、暗い写真では中の色が目立つ */
+  color: rgb(74 42 18 / 80%);
+  border: 1.5px solid currentColor;
   border-radius: 50%;
-  background: rgb(255 243 223 / 70%);
+  background: rgb(255 243 223 / 65%);
   background-clip: padding-box;
   cursor: pointer;
 }
