@@ -661,15 +661,26 @@ button.card-author {
   background: #fff;
 }
 
-.photo-loading,
-.photo-missing {
+.photo-loading {
   background: #e6e6e6;
 }
 
+/* 読めない写真。灰色だけだと寂しいので、アイコンの初めの絵と同じ猫を出す */
 .photo-missing {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
   align-items: center;
   justify-content: center;
+  background: var(--cream);
+}
+
+.photo-missing::before {
+  content: '';
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: url('./assets/default-icon.svg') center / cover;
 }
 
 /* display を指定した物は、hidden が効かなくなるので、ここで隠す */
@@ -689,10 +700,10 @@ button.card-author {
   padding: 0;
   /* 料理より目立たないように、縁と矢印（同じこげ茶）も、中のクリーム色も透かす。
      明るい写真では縁が、暗い写真では中の色が目立つ */
-  color: rgb(74 42 18 / 80%);
+  color: rgb(74 42 18 / 75%);
   border: 1.5px solid currentColor;
   border-radius: 50%;
-  background: rgb(255 243 223 / 65%);
+  background: rgb(255 243 223 / 60%);
   background-clip: padding-box;
   cursor: pointer;
 }

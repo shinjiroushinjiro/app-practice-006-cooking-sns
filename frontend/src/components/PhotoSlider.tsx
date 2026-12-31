@@ -9,7 +9,7 @@ function shapeOf(image: HTMLImageElement) {
   return Math.min(5 / 2, Math.max(4 / 3, image.naturalWidth / image.naturalHeight))
 }
 
-/** 写真 1 枚。読めない時は、灰色の枠に文を出す */
+/** 写真 1 枚。読めない時は、猫の絵と文を出す */
 function Photo({ id, alt, hidden }: { id: number; alt: string; hidden: boolean }) {
   const [url, setUrl] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
