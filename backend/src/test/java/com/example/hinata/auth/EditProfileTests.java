@@ -43,9 +43,9 @@ class EditProfileTests extends PostApiTestSupport {
 		assertProfile(edited, target, NEW_NAME, NEW_BIO);
 		assertThat(saved()).isEqualTo(expected);
 		// 読む窓口でも、本人は新しく、ほかの人は前のまま
-		assertProfile(profileOf(get(ME, bearer(ken))), target, NEW_NAME, NEW_BIO);
+		assertOwnProfile(get(ME, bearer(ken)), target, NEW_NAME, NEW_BIO, false);
 		assertProfile(profileOf(get(USERS + target, bearer(hana))), target, NEW_NAME, NEW_BIO);
-		assertProfile(profileOf(get(ME, bearer(hana))), userId(ID), NAME, BIO);
+		assertOwnProfile(get(ME, bearer(hana)), userId(ID), NAME, BIO, false);
 		assertProfile(profileOf(get(USERS + userId(THIRD_ID), bearer(ken))), userId(THIRD_ID), NAME, BIO);
 	}
 
@@ -85,7 +85,7 @@ class EditProfileTests extends PostApiTestSupport {
 		assertProfile(profileOf(saveProfile(hana, NAME, "")), userId(ID), NAME, "");
 
 		assertThat(saved()).isEqualTo(expected);
-		assertProfile(profileOf(get(ME, bearer(hana))), userId(ID), NAME, "");
+		assertOwnProfile(get(ME, bearer(hana)), userId(ID), NAME, "", false);
 		assertProfile(profileOf(get(USERS + userId(ID), bearer(ken))), userId(ID), NAME, "");
 	}
 
@@ -132,7 +132,7 @@ class EditProfileTests extends PostApiTestSupport {
 				failed_count = 7654321, locked_until = '2031-05-06T07:08:09Z' where id = ?
 				""").params(BIO, teacher, suspended, target).update()).isOne();
 		String hash = db.sql("select password_hash from users where id = ?").param(target).query(String.class).single();
-		String[] hidden = { ID, hash, "$2", "himitsuicon", "7654321", "2031-05-06", "true", "false" };
+		String[] hidden = { ID, hash, "$2", "himitsuicon", "7654321", "2031-05-06" };
 
 		HttpResponse<String> seenByOther = get(USERS + target, bearer(ken));
 		HttpResponse<String> own = get(ME, bearer(hana));
@@ -141,13 +141,17 @@ class EditProfileTests extends PostApiTestSupport {
 		assertProfile(profileOf(seenByOther), target, NAME, BIO);
 		// 停止中の人が、残っている access token で自分の窓口を使えるかは、ここでは決めない
 		if (!suspended || own.statusCode() == 200) {
-			assertProfile(profileOf(own), target, NAME, BIO);
+			// 先生の印は、本人の窓口だけが返す（お知らせを書くボタンを出すかを決めるため）
+			assertOwnProfile(own, target, NAME, BIO, teacher);
 		}
 		if (!suspended || edited.statusCode() == 200) {
 			assertProfile(profileOf(edited), target, NEW_NAME, NEW_BIO);
 		}
 		for (HttpResponse<String> response : List.of(seenByOther, own, edited)) {
 			assertThat(response.body()).doesNotContain(hidden);
+		}
+		for (HttpResponse<String> response : List.of(seenByOther, edited)) {
+			assertThat(response.body()).doesNotContain("true", "false");
 		}
 	}
 
@@ -163,7 +167,7 @@ class EditProfileTests extends PostApiTestSupport {
 		setProfile(ID, oldName, oldBio);
 		int linesBefore = logLines().size();
 
-		assertProfile(profileOf(get(ME, bearer(hana))), target, oldName, oldBio);
+		assertOwnProfile(get(ME, bearer(hana)), target, oldName, oldBio, false);
 		assertProfile(profileOf(saveProfile(hana, name, bio)), target, name, bio);
 		assertProfile(profileOf(get(USERS + target, bearer(ken))), target, name, bio);
 		// 長すぎる中身と、引用符が無くて読めない JSON
@@ -253,6 +257,20 @@ class EditProfileTests extends PostApiTestSupport {
 	/** 決めた 3 つの項目だけで、余分な物は返さない。 */
 	private static void assertProfile(JsonNode profile, long id, String name, String bio) {
 		assertThat(profile.propertyNames()).containsExactlyInAnyOrder("id", "name", "bio");
+		assertValues(profile, id, name, bio);
+	}
+
+	/** 自分を読む窓口は、3 つの項目と、先生かどうかだけ。 */
+	private static void assertOwnProfile(HttpResponse<String> response, long id, String name, String bio,
+			boolean teacher) {
+		JsonNode profile = profileOf(response);
+		assertThat(profile.propertyNames()).containsExactlyInAnyOrder("id", "name", "bio", "isTeacher");
+		assertThat(profile.get("isTeacher").isBoolean()).isTrue();
+		assertThat(profile.get("isTeacher").asBoolean()).isEqualTo(teacher);
+		assertValues(profile, id, name, bio);
+	}
+
+	private static void assertValues(JsonNode profile, long id, String name, String bio) {
 		assertThat(profile.get("id").isIntegralNumber()).isTrue();
 		assertThat(profile.get("id").asLong()).isEqualTo(id);
 		assertThat(profile.get("name").isString()).isTrue();

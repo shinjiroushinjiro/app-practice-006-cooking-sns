@@ -498,7 +498,7 @@ class PostTests extends PostApiTestSupport {
 	private void assertMe(HttpResponse<String> response, long id, String name) {
 		assertThat(response.statusCode()).isEqualTo(200);
 		JsonNode me = JSON.readTree(response.body());
-		assertThat(me.propertyNames()).containsExactlyInAnyOrder("id", "name", "bio");
+		assertThat(me.propertyNames()).containsExactlyInAnyOrder("id", "name", "bio", "isTeacher");
 		assertThat(me.get("id").isIntegralNumber()).isTrue();
 		assertThat(me.get("id").asLong()).isEqualTo(id);
 		assertThat(me.get("name").asString()).isEqualTo(name);
