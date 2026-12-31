@@ -1,16 +1,26 @@
 import { useEffect, useState } from 'react'
-import { getPosts } from '../api/posts.ts'
+import { searchPosts } from '../api/posts.ts'
 import { getMe, type MeResult, type Profile } from '../api/users.ts'
 import type { Author } from '../components/AuthorName.tsx'
 import { Avatar } from '../components/Avatar.tsx'
 import { PostList } from '../components/PostList.tsx'
+import { SearchBox } from '../components/SearchBox.tsx'
 import { usePostList } from '../components/usePostList.ts'
 
 type Props = {
   /** 掲載して戻ってきた時は true。「掲載しました」を出す */
   posted: boolean
-  /** 「写真を載せる」を押した時。今の一番新しい投稿の番号を渡す（投稿できたかを確かめるため） */
-  onCompose: (newestId: number) => void
+  /** 探している言葉。探していない時は空 */
+  word: string
+  onSearch: (word: string) => void
+  /** 自分のこと。まだ読めていない時は null。探すたびに消えないように、外で覚える */
+  me: Profile | null
+  onMe: (me: Profile) => void
+  /**
+   * 「写真を載せる」を押した時。今の一番新しい投稿の番号を渡す（投稿できたかを確かめるため）。
+   * 探した結果からは分からないので、undefined
+   */
+  onCompose: (newestId?: number) => void
   /** 右上のアイコンか、自分の投稿の「直す・消すは自分のページで」を押した時 */
   onMyPage: () => void
   /** 投稿の詳細を開く時 */
@@ -29,21 +39,22 @@ const sampleNotices = [
 ]
 
 /** みんなの一覧 */
-export function HomePage({ posted, onCompose, onMyPage, onOpen, onAuthor, onExpired }: Props) {
+export function HomePage(props: Props) {
+  const { posted, word, onSearch, me, onMe, onCompose, onMyPage, onOpen, onAuthor, onExpired } = props
   const [tab, setTab] = useState<'all' | 'notice'>('all')
-  const [me, setMe] = useState<Profile | null>(null)
   const name = me?.name ?? ''
-  const list = usePostList(getPosts, onExpired)
+  const list = usePostList((before) => searchPosts(word, before), onExpired)
 
   function applyMe(result: MeResult) {
     if (result.status === 'ok') {
-      setMe(result.profile)
+      onMe(result.profile)
     }
   }
 
   // 開いた時に 1 回だけ読む
   useEffect(() => {
     getMe().then(applyMe)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   function load() {
@@ -84,7 +95,16 @@ export function HomePage({ posted, onCompose, onMyPage, onOpen, onAuthor, onExpi
         </>
       ) : (
         <>
-          {posted && (
+          <SearchBox word={word} onSearch={onSearch} />
+          {word && (
+            <div className="find-result">
+              <p>「{word}」を探した結果</p>
+              <button type="button" onClick={() => onSearch('')}>
+                みんなの一覧に戻る
+              </button>
+            </div>
+          )}
+          {posted && !word && (
             <p className="card card-posted" role="status">
               掲載しました
             </p>
@@ -92,6 +112,7 @@ export function HomePage({ posted, onCompose, onMyPage, onOpen, onAuthor, onExpi
           <PostList
             {...list}
             load={load}
+            emptyText={word ? '見つかりませんでした' : undefined}
             onExpired={onExpired}
             onOpen={(post) => {
               list.keep(post.id)
@@ -114,7 +135,7 @@ export function HomePage({ posted, onCompose, onMyPage, onOpen, onAuthor, onExpi
       )}
 
       <div className="home-foot">
-        <button type="button" className="compose-open" onClick={() => onCompose(list.posts[0]?.id ?? 0)}>
+        <button type="button" className="compose-open" onClick={() => onCompose(word ? undefined : (list.posts[0]?.id ?? 0))}>
           写真を載せる
         </button>
       </div>

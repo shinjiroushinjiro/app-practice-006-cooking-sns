@@ -416,6 +416,61 @@ button.card-author {
   text-align: center;
 }
 
+/* 「キーワードで探す」の欄 */
+.find {
+  padding: 0 16px 12px;
+}
+
+.find-row {
+  display: flex;
+  gap: 8px;
+}
+
+.find input,
+.find button {
+  height: 44px;
+  border: 1px solid var(--button-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.find input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  /* iPhone の Safari が付ける丸い形を消す */
+  appearance: none;
+}
+
+.find input[aria-invalid='true'] {
+  border: 2px solid var(--red);
+}
+
+.find button {
+  flex: none;
+  padding: 0 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.find button:disabled {
+  opacity: 0.5;
+}
+
+.find-result {
+  padding: 0 16px 8px;
+  overflow-wrap: anywhere;
+}
+
+.find-result button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .home-note,
 .home-end {
   padding: 8px 16px;

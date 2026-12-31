@@ -15,11 +15,14 @@ type Props = PostListState & {
   foot?: (post: Post) => ReactNode
   /** この画面で消した投稿の番号。同じ場所に「消しました」と出す */
   deletedIds?: number[]
+  /** 1 件も無い時の文 */
+  emptyText?: string
 }
 
 /** 投稿の一覧と、その下の「もっと見る」や知らせ */
 export function PostList(props: Props) {
   const { posts, hasMore, state, load, changeStamp, onExpired, onOpen, onAuthor, foot, deletedIds = [] } = props
+  const { emptyText = 'まだ投稿はありません' } = props
   return (
     <>
       {posts.map((post) =>
@@ -49,7 +52,7 @@ export function PostList(props: Props) {
             <Button onClick={load}>もう一度</Button>
           </>
         )}
-        {state === 'ready' && posts.length === 0 && <p>まだ投稿はありません</p>}
+        {state === 'ready' && posts.length === 0 && <p role="status">{emptyText}</p>}
         {state === 'ready' && hasMore && <Button onClick={load}>前の投稿をもっと見る</Button>}
         {state === 'ready' && !hasMore && posts.length > 0 && <p>ここまでです</p>}
       </div>

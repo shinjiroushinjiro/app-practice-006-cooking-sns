@@ -49,9 +49,20 @@ export type UpdateResult = 'saved' | 'refused' | 'forbidden' | 'not_found' | 'lo
 
 /** 新しい順に 10 件。before を付けるとその番号より古い投稿、authorId を付けるとその人の投稿だけ */
 export async function getPosts(before?: number, authorId?: number): Promise<PageResult> {
+  return readPage(authorId === undefined ? '/api/posts' : `/api/users/${authorId}/posts`, before)
+}
+
+/** 料理名か感想に word が入っている投稿だけ。word が空なら全部 */
+export async function searchPosts(word: string, before?: number): Promise<PageResult> {
+  return readPage('/api/posts', before, word)
+}
+
+async function readPage(path: string, before?: number, word = ''): Promise<PageResult> {
   try {
-    const path = authorId === undefined ? '/api/posts' : `/api/users/${authorId}/posts`
-    const response = await authFetch(before === undefined ? path : `${path}?before=${before}`)
+    const params = new URLSearchParams()
+    if (word) params.set('q', word)
+    if (before !== undefined) params.set('before', String(before))
+    const response = await authFetch(params.size > 0 ? `${path}?${params}` : path)
     if (response === 'logged_out') {
       return { status: 'logged_out' }
     }

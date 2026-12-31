@@ -112,6 +112,11 @@ class PostService {
 		return complete(viewerId, this.posts.findBefore(viewerId, before, limit));
 	}
 
+	/** 料理名か感想に word が入っている投稿だけ。 */
+	List<Post> findByWordBefore(long viewerId, String word, long before, int limit) {
+		return complete(viewerId, this.posts.findByWordBefore(viewerId, word, before, limit));
+	}
+
 	/** authorId の人の投稿だけ。 */
 	List<Post> findByAuthorBefore(long viewerId, long authorId, long before, int limit) {
 		return complete(viewerId, this.posts.findByAuthorBefore(viewerId, authorId, before, limit));

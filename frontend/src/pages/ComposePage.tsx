@@ -9,8 +9,8 @@ import { PHOTO_SIDE, shrink } from '../photo.ts'
 import { checkPost, trimPost, type PostErrors } from './postRules.ts'
 
 type Props = {
-  /** この画面を開いた時の、一番新しい投稿の番号 */
-  newestId: number
+  /** この画面を開いた時の、一番新しい投稿の番号。分からない時は undefined（開いた時に読む） */
+  newestId: number | undefined
   /** ログインが切れて、この画面を隠している */
   expired: boolean
   /** 投稿できた時 */
@@ -40,6 +40,14 @@ export function ComposePage({ newestId, expired, onPosted, onClose, onExpired }:
     photosRef.current = photos
   }, [photos])
   useEffect(() => () => photosRef.current.forEach((photo) => URL.revokeObjectURL(photo.url)), [])
+
+  const newest = useRef(newestId ?? 0)
+  useEffect(() => {
+    if (newestId !== undefined) return
+    getPosts().then((page) => {
+      if (page.status === 'ok') newest.current = page.posts[0]?.id ?? 0
+    })
+  }, [newestId])
 
   const posted = useRef(false)
   const dirty = preparing || input.dishName.trim() !== '' || input.body.trim() !== '' || photos.length > 0
@@ -82,7 +90,7 @@ export function ComposePage({ newestId, expired, onPosted, onClose, onExpired }:
     const found = page.posts.some(
       (post) =>
         post.mine &&
-        post.id > newestId &&
+        post.id > newest.current &&
         post.dishName === sent.dishName &&
         post.body === sent.body &&
         post.imageIds.length === photos.length,
