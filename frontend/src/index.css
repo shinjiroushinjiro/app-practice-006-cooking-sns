@@ -334,13 +334,27 @@ button.card-author {
   font-weight: 700;
 }
 
-/* 詳細を開くボタン。高さは、上のスタンプにそろえる */
+/* 左に「保存する」（4 割）、右に詳細を開くボタン（6 割）。高さは、上のスタンプにそろえる */
 .card-open {
+  display: flex;
+  gap: 8px;
   margin-top: 8px;
 }
 
 .card-open .button {
+  flex: 3;
   min-height: 44px;
+  padding: 0 4px;
+}
+
+/* 投稿の詳細では 1 つだけなので、幅いっぱいになる */
+.card-open .button:first-child {
+  flex: 2;
+}
+
+.card-open .button[data-pinned='true'] {
+  border-color: var(--orange);
+  background: var(--cream);
 }
 
 /* 投稿の詳細 */

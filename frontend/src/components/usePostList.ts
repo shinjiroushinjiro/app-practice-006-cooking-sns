@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
-import { withStamp, type PageResult, type Post } from '../api/posts.ts'
-import type { Stamp } from '../api/stamps.ts'
-import { forgetList, keepList, keptList, listenStamps, scrollBack, spreadStamp } from './keptLists.ts'
+import type { PageResult, Post, PostChange } from '../api/posts.ts'
+import { forgetList, keepList, keptList, listenChanges, scrollBack, spreadChange } from './keptLists.ts'
 
 export type PostListState = {
   posts: Post[]
@@ -10,18 +9,24 @@ export type PostListState = {
   state: 'loading' | 'ready' | 'failed'
   /** 続きを読む。失敗した後は、同じ所から読み直す */
   load: () => void
-  /** 1 つの投稿の、1 種類のスタンプを差し替える。タブを切り替えて戻っても残るように、ここで持つ */
-  changeStamp: (postId: number, stamp: Stamp) => void
+  /** 1 つの投稿の、スタンプや保存を差し替える。タブを切り替えて戻っても残るように、ここで持つ */
+  change: (postId: number, change: PostChange) => void
   /** 押した投稿からほかの画面を開く直前に呼ぶ。戻った時に、同じ場所を見せる。hiddenIds の投稿は覚えない */
   keep: (openedId: number, hiddenIds?: number[]) => void
+}
+
+/** 覚えた一覧の名前。1 つの画面に一覧が 2 つある時は、name で分ける */
+export function useListKey(name = '') {
+  return useLocation().key + name
 }
 
 /** 投稿を 10 件ずつ読む。開いた時に始めの 10 件を読む。開いた画面から戻った時は、読まずに前の続きを見せる */
 export function usePostList(
   readPage: (before?: number) => Promise<PageResult>,
   onExpired: () => void,
+  name?: string,
 ): PostListState {
-  const { key } = useLocation()
+  const key = useListKey(name)
   const [kept] = useState(() => keptList(key))
   const [posts, setPosts] = useState<Post[]>(kept?.posts ?? [])
   const [hasMore, setHasMore] = useState(kept?.hasMore ?? false)
@@ -66,11 +71,11 @@ export function usePostList(
 
   useEffect(
     () =>
-      listenStamps((postId, stamp) =>
-        setPosts((shown) => shown.map((post) => (post.id === postId ? withStamp(post, stamp) : post))),
+      listenChanges((postId, change) =>
+        setPosts((shown) => shown.map((post) => (post.id === postId ? change(post) : post))),
       ),
     [],
   )
 
-  return { posts, hasMore, state, load, changeStamp: spreadStamp, keep }
+  return { posts, hasMore, state, load, change: spreadChange, keep }
 }

@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { getDetail, sendComment, type Comment, type DetailResult } from '../api/comments.ts'
-import { withStamp, type Post } from '../api/posts.ts'
-import type { Stamp } from '../api/stamps.ts'
+import type { Post, PostChange } from '../api/posts.ts'
 import type { Author } from '../components/AuthorName.tsx'
 import { Button } from '../components/Button.tsx'
 import { CommentItem } from '../components/CommentItem.tsx'
+import { listenChanges } from '../components/keptLists.ts'
 import { LeaveConfirm } from '../components/LeaveConfirm.tsx'
 import { PostCard } from '../components/PostCard.tsx'
 import { remaining } from './postRules.ts'
@@ -23,10 +23,10 @@ type Props = {
   entered: number
   /** ログインが切れて、この画面を隠している */
   expired: boolean
-  /** 投稿を読んだ時と、スタンプやコメントの件数が変わった時 */
+  /** 投稿を読んだ時と、スタンプ・保存・コメントの件数が変わった時 */
   onChanged: (post: Post) => void
-  /** スタンプが届いた時。この画面を閉じた後に届いても呼ぶ */
-  onStamped: (postId: number, stamp: Stamp) => void
+  /** スタンプや保存が届いた時。この画面を閉じた後に届いても呼ぶ */
+  onSpread: (postId: number, change: PostChange) => void
   /** 投稿が消されていた時 */
   onGone: () => void
   /** 書いた人の名前を押した時。書きかけがある時は、確認の窓で止まる */
@@ -38,7 +38,7 @@ type Props = {
 
 /** 投稿の詳細。コメントを読む・書く・消す */
 export function DetailPage(props: Props) {
-  const { postId, entered, expired, onChanged, onStamped, onGone, onAuthor, onClose, onExpired } = props
+  const { postId, entered, expired, onChanged, onSpread, onGone, onAuthor, onClose, onExpired } = props
   const [post, setPost] = useState<Post | null>(null)
   const [comments, setComments] = useState<Comment[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'failed' | 'gone'>('loading')
@@ -53,7 +53,7 @@ export function DetailPage(props: Props) {
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const never = useRef(false)
-  // この画面で、スタンプやコメントを変えた回数
+  // この画面で、スタンプ・保存・コメントを変えた回数
   const changes = useRef(0)
   const bodyId = useId()
 
@@ -170,11 +170,17 @@ export function DetailPage(props: Props) {
     }
   }
 
-  function stamped(stamp: Stamp) {
-    changes.current++
-    setPost((shown) => shown && withStamp(shown, stamp))
-    onStamped(postId, stamp)
-  }
+  // 届いたスタンプや保存を受け取る。一覧で押してすぐにこの画面を開いた時の分も、ここに届く
+  useEffect(
+    () =>
+      listenChanges((changedId, change) => {
+        if (changedId === postId) {
+          changes.current++
+          setPost((shown) => shown && change(shown))
+        }
+      }),
+    [postId],
+  )
 
   function removed(id: number) {
     changes.current++
@@ -200,7 +206,7 @@ export function DetailPage(props: Props) {
         <>
           <PostCard
             post={post}
-            onStamped={(_, stamp) => stamped(stamp)}
+            onChanged={onSpread}
             onExpired={expire}
             onAuthor={() => onAuthor(post)}
           />

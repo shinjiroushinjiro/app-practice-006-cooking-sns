@@ -1,5 +1,4 @@
-import { withStamp, type Post } from '../api/posts.ts'
-import type { Stamp } from '../api/stamps.ts'
+import type { Post, PostChange } from '../api/posts.ts'
 
 export type KeptList = {
   posts: Post[]
@@ -38,24 +37,24 @@ export function forgetLists() {
   kept.clear()
 }
 
-type StampListener = (postId: number, stamp: Stamp) => void
-const listeners = new Set<StampListener>()
+type ChangeListener = (postId: number, change: PostChange) => void
+const listeners = new Set<ChangeListener>()
 
-/** 今出ている一覧が、スタンプの知らせを受け取る。返す関数でやめる */
-export function listenStamps(listener: StampListener) {
+/** 今出ている一覧が、投稿が変わった知らせを受け取る。返す関数でやめる */
+export function listenChanges(listener: ChangeListener) {
   listeners.add(listener)
   return () => {
     listeners.delete(listener)
   }
 }
 
-/** 届いたスタンプを、覚えた一覧と、今出ている一覧に入れる。返事の前に、一覧と詳細を行き来することがあるため */
-export function spreadStamp(postId: number, stamp: Stamp) {
-  replace((posts) => posts.map((each) => (each.id === postId ? withStamp(each, stamp) : each)))
-  listeners.forEach((listener) => listener(postId, stamp))
+/** 届いたスタンプや保存を、覚えた一覧と、今出ている一覧に入れる。返事の前に、一覧と詳細を行き来することがあるため */
+export function spreadChange(postId: number, change: PostChange) {
+  replace((posts) => posts.map((each) => (each.id === postId ? change(each) : each)))
+  listeners.forEach((listener) => listener(postId, change))
 }
 
-/** 詳細で変わったスタンプとコメントの件数を、覚えた一覧にも入れる */
+/** 詳細で変わったスタンプ・保存・コメントの件数を、覚えた一覧にも入れる */
 export function updateKept(post: Post) {
   replace((posts) => posts.map((each) => (each.id === post.id ? post : each)))
 }

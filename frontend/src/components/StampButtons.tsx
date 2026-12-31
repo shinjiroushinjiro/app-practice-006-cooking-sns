@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import type { Post } from '../api/posts.ts'
+import { withStamp, type Post, type PostChange } from '../api/posts.ts'
 import { setStamp, type Stamp, type StampKind } from '../api/stamps.ts'
 
 const names: Record<StampKind, string> = { cheer: '応援', like: 'いいね', yummy: 'おいしそう' }
 
 type Props = {
   post: Post
-  /** サーバーに届いた時。押した種類の、今の数を渡す */
-  onChanged: (postId: number, stamp: Stamp) => void
+  /** サーバーに届いた時。押した種類を、今の数に差し替える関数を渡す */
+  onChanged: (postId: number, change: PostChange) => void
   /** ログインが切れた時。まだ届いていない */
   onExpired: () => void
 }
@@ -30,7 +30,7 @@ export function StampButtons({ post, onChanged, onExpired }: Props) {
       // ほかの種類も同時に送っている時、古い数で上書きしないように、押した種類だけを渡す
       const changed = result.stamps.find((stamp) => stamp.kind === kind)
       if (changed) {
-        onChanged(post.id, changed)
+        onChanged(post.id, (shown) => withStamp(shown, changed))
       }
     } else if (result.status === 'logged_out') {
       onExpired()

@@ -6,7 +6,7 @@ import { forgetIcons } from './api/icons.ts'
 import { setAccessToken } from './api/session.ts'
 import type { Profile } from './api/users.ts'
 import type { Author } from './components/AuthorName.tsx'
-import { forgetLists, removeKept, spreadStamp, updateKept } from './components/keptLists.ts'
+import { forgetLists, removeKept, spreadChange, updateKept } from './components/keptLists.ts'
 import { ComposePage } from './pages/ComposePage.tsx'
 import { DetailPage } from './pages/DetailPage.tsx'
 import { EditPage } from './pages/EditPage.tsx'
@@ -100,23 +100,24 @@ function useBackLabel() {
 }
 
 function Home() {
-  const { done, expire, setDone } = use(SessionContext)
+  const { entered, done, expire, setDone } = use(SessionContext)
   const navigate = useNavigate()
   const openAuthor = useOpenAuthor('list')
   const { key, search } = useLocation()
-  const [me, setMe] = useState<Profile | null>(null)
+  // だれがログインしていた時の物かも覚える
+  const [known, setKnown] = useState<{ entered: number; me: Profile } | null>(null)
   return (
     <HomePage
-      // 探すたびに、始めから読み直す
-      key={key}
+      // 探すたびに、始めから読み直す。入り直した時も同じ（別の人に、前の人の保存や名前を見せないため）
+      key={`${key}-${entered}`}
       // 探す言葉は URL に入れる。詳細から戻った時も、同じ結果を見せるため
       word={(new URLSearchParams(search).get('q') ?? '').trim()}
       onSearch={(word) => {
         setDone(null)
         navigate(word ? `/?${new URLSearchParams({ q: word })}` : '/')
       }}
-      me={me}
-      onMe={setMe}
+      me={known?.entered === entered ? known.me : null}
+      onMe={(me) => setKnown({ entered, me })}
       posted={done === 'posted'}
       onCompose={(newestId) => navigate('/posts/new', { state: { newestId } })}
       onMyPage={() => {
@@ -139,6 +140,7 @@ function My() {
   const navigate = useNavigate()
   const close = useClose()
   const backLabel = useBackLabel()
+  const openAuthor = useOpenAuthor('list')
   return (
     <MyPage
       // ログインし直したら読み直す（別の人が入り直した時に、前の人の投稿を残さない）
@@ -151,6 +153,7 @@ function My() {
         setDone(null)
         navigate(`/posts/${id}`)
       }}
+      onAuthor={openAuthor}
       // この画面から載せるのは、自分の投稿が 0 件の時だけ
       onCompose={() => navigate('/posts/new', { state: { newestId: 0 } })}
       onBack={() => {
@@ -280,7 +283,7 @@ function Detail() {
       entered={entered}
       expired={expired !== null}
       onChanged={updateKept}
-      onStamped={spreadStamp}
+      onSpread={spreadChange}
       onGone={() => removeKept(Number(id))}
       onAuthor={openAuthor}
       onClose={close}

@@ -41,13 +41,18 @@ export function ComposePage({ newestId, expired, onPosted, onClose, onExpired }:
   }, [photos])
   useEffect(() => () => photosRef.current.forEach((photo) => URL.revokeObjectURL(photo.url)), [])
 
-  const newest = useRef(newestId ?? 0)
+  // 送る前の、一番新しい投稿の番号。まだ読めていない時は null（分からないまま送らない）
+  const newest = useRef(newestId ?? null)
   useEffect(() => {
-    if (newestId !== undefined) return
-    getPosts().then((page) => {
-      if (page.status === 'ok') newest.current = page.posts[0]?.id ?? 0
-    })
-  }, [newestId])
+    if (newest.current === null) readNewest()
+  }, [])
+
+  async function readNewest() {
+    const page = await getPosts()
+    // 先に読めた番号を残す（遅れて届いた返事には、送った投稿が入っていることがある）
+    if (page.status === 'ok') newest.current ??= page.posts[0]?.id ?? 0
+    return page.status
+  }
 
   const posted = useRef(false)
   const dirty = preparing || input.dishName.trim() !== '' || input.body.trim() !== '' || photos.length > 0
@@ -90,7 +95,7 @@ export function ComposePage({ newestId, expired, onPosted, onClose, onExpired }:
     const found = page.posts.some(
       (post) =>
         post.mine &&
-        post.id > newest.current &&
+        post.id > (newest.current ?? 0) &&
         post.dishName === sent.dishName &&
         post.body === sent.body &&
         post.imageIds.length === photos.length,
@@ -120,6 +125,14 @@ export function ComposePage({ newestId, expired, onPosted, onClose, onExpired }:
     }
 
     setSending(true)
+    // 番号が無いまま送ると、結果が分からない時に、前に載せた同じ内容の投稿を「載った」と取り違える
+    const read = newest.current === null ? await readNewest() : 'ok'
+    if (read !== 'ok') {
+      setSending(false)
+      if (read === 'logged_out') onExpired()
+      else setFailure('つながりませんでした。\n書いた内容は残っています')
+      return
+    }
     forgetLists()
     // 二重に載らないように、送り直す前にも確かめる。確かめられない時は、送らない
     const before = unsure ? await alreadyPosted(sent) : 'no'

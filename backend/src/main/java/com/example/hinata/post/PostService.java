@@ -5,9 +5,11 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.example.hinata.comment.CommentService;
+import com.example.hinata.pin.PinMapper;
 import com.example.hinata.post.PostController.Detail;
 import com.example.hinata.post.PostMapper.Image;
 import com.example.hinata.post.PostMapper.Row;
@@ -32,14 +34,17 @@ class PostService {
 
 	private final CommentService comments;
 
+	private final PinMapper pins;
+
 	private final TransactionTemplate transaction;
 
-	PostService(PostMapper posts, PhotoFolder folder, StampService stamps, CommentService comments,
+	PostService(PostMapper posts, PhotoFolder folder, StampService stamps, CommentService comments, PinMapper pins,
 			TransactionTemplate transaction) {
 		this.posts = posts;
 		this.folder = folder;
 		this.stamps = stamps;
 		this.comments = comments;
+		this.pins = pins;
 		this.transaction = transaction;
 	}
 
@@ -57,7 +62,7 @@ class PostService {
 					written.add(name);
 					save(name, photo);
 				}
-				return Post.of(row, imageIds, Stamp.none(), 0);
+				return Post.of(row, imageIds, Stamp.none(), 0, false);
 			});
 		}
 		catch (RuntimeException ex) {
@@ -122,7 +127,12 @@ class PostService {
 		return complete(viewerId, this.posts.findByAuthorBefore(viewerId, authorId, before, limit));
 	}
 
-	/** 写真の番号とスタンプとコメントの件数を足す。どれも、投稿が何件でも 1 回の問い合わせで読む。 */
+	/** 見ている人が保存した投稿だけ。 */
+	List<Post> findPinnedBefore(long viewerId, long before, int limit) {
+		return complete(viewerId, this.posts.findPinnedBefore(viewerId, before, limit));
+	}
+
+	/** 写真の番号、スタンプ、コメントの件数、見ている人が保存したかを足す。どれも、投稿が何件でも 1 回の問い合わせで読む。 */
 	private List<Post> complete(long viewerId, List<Row> rows) {
 		if (rows.isEmpty()) {
 			return List.of();
@@ -133,9 +143,10 @@ class PostService {
 			.collect(Collectors.groupingBy(Image::postId, Collectors.mapping(Image::id, Collectors.toList())));
 		Map<Long, List<Stamp>> pressed = this.stamps.find(viewerId, ids);
 		Map<Long, Long> counts = this.comments.count(ids);
+		Set<Long> pinned = this.pins.findPinned(viewerId, ids);
 		return rows.stream()
 			.map(row -> Post.of(row, images.getOrDefault(row.id(), List.of()), pressed.get(row.id()),
-					counts.getOrDefault(row.id(), 0L)))
+					counts.getOrDefault(row.id(), 0L), pinned.contains(row.id())))
 			.toList();
 	}
 
