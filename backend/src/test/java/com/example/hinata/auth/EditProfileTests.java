@@ -43,7 +43,8 @@ class EditProfileTests extends PostApiTestSupport {
 		assertProfile(edited, target, NEW_NAME, NEW_BIO);
 		assertThat(saved()).isEqualTo(expected);
 		// 読む窓口でも、本人は新しく、ほかの人は前のまま
-		assertOwnProfile(get(ME, bearer(ken)), target, NEW_NAME, NEW_BIO, false);
+		// けんさんは、準備で先生の印を付けてある
+		assertOwnProfile(get(ME, bearer(ken)), target, NEW_NAME, NEW_BIO, true);
 		assertProfile(profileOf(get(USERS + target, bearer(hana))), target, NEW_NAME, NEW_BIO);
 		assertOwnProfile(get(ME, bearer(hana)), userId(ID), NAME, BIO, false);
 		assertProfile(profileOf(get(USERS + userId(THIRD_ID), bearer(ken))), userId(THIRD_ID), NAME, BIO);

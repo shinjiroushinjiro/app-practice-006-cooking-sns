@@ -2,6 +2,7 @@ package com.example.hinata.user;
 
 import java.util.stream.Collectors;
 
+import com.example.hinata.user.MeMapper.Me;
 import com.example.hinata.user.ProfileMapper.Profile;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -17,24 +18,21 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** ログインしている本人の番号・名前・一言の窓口。だれの分かは、access token だけで決める。 */
+/** ログインしている本人の番号・名前・一言と、先生かどうかの窓口。だれの分かは、access token だけで決める。 */
 @RestController
 public class MeController {
 
 	private static final Logger log = LoggerFactory.getLogger(MeController.class);
 
-	private final ProfileMapper profiles;
-
 	private final MeMapper me;
 
-	MeController(ProfileMapper profiles, MeMapper me) {
-		this.profiles = profiles;
+	MeController(MeMapper me) {
 		this.me = me;
 	}
 
 	@GetMapping("/api/me")
-	Profile me(@AuthenticationPrincipal Jwt jwt) {
-		return this.profiles.find(userId(jwt));
+	Me me(@AuthenticationPrincipal Jwt jwt) {
+		return this.me.find(userId(jwt));
 	}
 
 	@PutMapping(path = "/api/me", consumes = MediaType.APPLICATION_JSON_VALUE)

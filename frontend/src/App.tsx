@@ -4,9 +4,11 @@ import { RouterProvider } from 'react-router/dom'
 import { refresh, type RefreshResult } from './api/auth.ts'
 import { forgetIcons } from './api/icons.ts'
 import { setAccessToken } from './api/session.ts'
-import type { Profile } from './api/users.ts'
+import type { Me } from './api/users.ts'
 import type { Author } from './components/AuthorName.tsx'
 import { forgetLists, removeKept, spreadChange, updateKept } from './components/keptLists.ts'
+import { AnnouncementComposePage } from './pages/AnnouncementComposePage.tsx'
+import { AnnouncementsPage } from './pages/AnnouncementsPage.tsx'
 import { ComposePage } from './pages/ComposePage.tsx'
 import { DetailPage } from './pages/DetailPage.tsx'
 import { EditPage } from './pages/EditPage.tsx'
@@ -28,14 +30,18 @@ const expiredTexts = {
   writing: 'ログインが切れました。\n書いた内容は残っています。\nもう一度ログインすると、続きを書けます',
 }
 
-type Done = 'posted' | 'saved'
+type Done = 'posted' | 'saved' | 'announced'
 
-const doneTexts = { posted: '掲載しました', saved: '保存しました' }
+/** 自分のページで出す文。お知らせの掲載は、お知らせの画面だけで知らせる */
+const doneTexts = { posted: '掲載しました', saved: '保存しました', announced: null }
 
 type Session = {
   auth: Auth
   /** ログインした回数。ログインし直したことが分かる */
   entered: number
+  /** 自分のこと。画面を移っても名前が消えないように覚える。まだ読めていない時は null */
+  me: Me | null
+  onMe: (me: Me) => void
   /** 使っている途中でログインが切れた。切れていない時は null */
   expired: Expired | null
   /** 掲載や保存をして、前の画面に戻ってきた。戻った画面で知らせる */
@@ -100,12 +106,10 @@ function useBackLabel() {
 }
 
 function Home() {
-  const { entered, done, expire, setDone } = use(SessionContext)
+  const { entered, me, onMe, done, expire, setDone } = use(SessionContext)
   const navigate = useNavigate()
   const openAuthor = useOpenAuthor('list')
   const { key, search } = useLocation()
-  // だれがログインしていた時の物かも覚える
-  const [known, setKnown] = useState<{ entered: number; me: Profile } | null>(null)
   return (
     <HomePage
       // 探すたびに、始めから読み直す。入り直した時も同じ（別の人に、前の人の保存や名前を見せないため）
@@ -116,8 +120,12 @@ function Home() {
         setDone(null)
         navigate(word ? `/?${new URLSearchParams({ q: word })}` : '/')
       }}
-      me={known?.entered === entered ? known.me : null}
-      onMe={(me) => setKnown({ entered, me })}
+      me={me}
+      onMe={onMe}
+      onNews={() => {
+        setDone(null)
+        navigate('/announcements', { state: { fromHome: true } })
+      }}
       posted={done === 'posted'}
       onCompose={(newestId) => navigate('/posts/new', { state: { newestId } })}
       onMyPage={() => {
@@ -131,6 +139,64 @@ function Home() {
       }}
       onAuthor={openAuthor}
       onExpired={() => expire('reading')}
+    />
+  )
+}
+
+function Announcements() {
+  const { entered, me, onMe, done, expire, setDone } = use(SessionContext)
+  const navigate = useNavigate()
+  const fromHome: boolean = useLocation().state?.fromHome ?? false
+
+  function open(path: string) {
+    // 前の「掲載しました」を、ほかの画面に持ち込まない
+    setDone(null)
+    navigate(path)
+  }
+
+  return (
+    <AnnouncementsPage
+      // ログインし直したら読み直す
+      key={entered}
+      posted={done === 'announced'}
+      me={me}
+      onMe={onMe}
+      onTab={() => {
+        if (!fromHome) {
+          open('/')
+          return
+        }
+        // 元の一覧に戻る（探した言葉も、読んだ続きも残る）
+        setDone(null)
+        navigate(-1)
+      }}
+      onMyPage={() => open('/me')}
+      onCompose={(newestId) => navigate('/announcements/new', { state: { newestId } })}
+      onExpired={() => expire('reading')}
+    />
+  )
+}
+
+function AnnouncementCompose() {
+  const { expired, expire, setDone } = use(SessionContext)
+  const newestId: number | undefined = useLocation().state?.newestId
+  const close = useClose('/announcements')
+
+  // 前の知らせは、この画面を開いたら消す
+  useEffect(() => {
+    setDone(null)
+  }, [setDone])
+
+  return (
+    <AnnouncementComposePage
+      newestId={newestId}
+      expired={expired !== null}
+      onPosted={() => {
+        setDone('announced')
+        close()
+      }}
+      onClose={close}
+      onExpired={() => expire('writing')}
     />
   )
 }
@@ -301,6 +367,8 @@ const router = createBrowserRouter([
     element: <Gate />,
     children: [
       { path: '/', element: <Home /> },
+      { path: '/announcements', element: <Announcements /> },
+      { path: '/announcements/new', element: <AnnouncementCompose /> },
       { path: '/me', element: <My /> },
       { path: '/me/edit', element: <ProfileEdit /> },
       { path: '/users/:id', element: <User /> },
@@ -320,6 +388,8 @@ function App() {
   const [expired, setExpired] = useState<Expired | null>(null)
   const [done, setDone] = useState<Done | null>(null)
   const [entered, setEntered] = useState(0)
+  // だれがログインしていた時の物かも覚える（別の人に、前の人の名前や先生のボタンを見せないため）
+  const [known, setKnown] = useState<{ entered: number; me: Me } | null>(null)
 
   function enter(token: string) {
     setAccessToken(token)
@@ -363,6 +433,8 @@ function App() {
   const session: Session = {
     auth,
     entered,
+    me: known?.entered === entered ? known.me : null,
+    onMe: (me) => setKnown({ entered, me }),
     expired,
     done,
     enter,

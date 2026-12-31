@@ -430,6 +430,16 @@ button.card-author {
   text-align: center;
 }
 
+/* 上に固定したお知らせの印 */
+.news-mark {
+  width: fit-content;
+  margin-bottom: 8px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: var(--orange);
+  font-weight: 700;
+}
+
 /* 「キーワードで探す」の欄 */
 .find {
   padding: 0 16px 12px;
@@ -811,7 +821,8 @@ button.card-author {
   text-align: center;
 }
 
-.password-toggle {
+.password-toggle,
+.check-row {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -819,7 +830,8 @@ button.card-author {
   margin-top: 8px;
 }
 
-.password-toggle input {
+.password-toggle input,
+.check-row input {
   width: 28px;
   height: 28px;
   margin: 0;
