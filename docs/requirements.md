@@ -727,7 +727,7 @@ app-practice-006-cooking-sns/
 │     ├ assets/               画面で使う画像（小さくしたロゴ、アイコンの絵）
 │     └ api/                  API を呼ぶ所
 ├ infra/                      公開の練習の設計図（Terraform）
-├ docs/                       要件定義書・運用の文書・ロゴ（design/）
+├ docs/                       要件定義書・運用の文書・ロゴ（design/）・README の画面の写真（screens/）
 ├ prototype/                  画面の見本（了承済みの案）
 ├ pictures/                   見本に使う架空の画像（icons/ アイコン、dishes/ 料理）
 ├ .github/workflows/          CI
