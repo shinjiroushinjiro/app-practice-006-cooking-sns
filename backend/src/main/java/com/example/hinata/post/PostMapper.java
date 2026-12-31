@@ -3,6 +3,7 @@ package com.example.hinata.post;
 import java.time.OffsetDateTime;
 import java.util.List;
 
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 
@@ -35,6 +36,10 @@ public interface PostMapper {
 			join users u on u.id = c.user_id
 			""", affectData = true)
 	Row update(long id, long userId, String dishName, String body);
+
+	/** 本人（userId）の投稿の時だけ消し、消した件数を返す。写真の行は、表の決まり（on delete cascade）で一緒に消える。 */
+	@Delete("delete from posts where id = #{id} and user_id = #{userId}")
+	int delete(long id, long userId);
 
 	@Select("select exists (select 1 from posts where id = #{id})")
 	boolean exists(long id);
@@ -82,6 +87,10 @@ public interface PostMapper {
 
 	@Select("select path from post_images where id = #{id}")
 	String findImagePath(long id);
+
+	/** その投稿の写真の、全部のファイル名。 */
+	@Select("select path from post_images where post_id = #{postId}")
+	List<String> findImagePaths(long postId);
 
 	/** 投稿の 1 行。項目の順は、上の SQL の列の順と同じにする。 */
 	record Row(long id, String authorName, String dishName, String body, OffsetDateTime createdAt, boolean mine) {

@@ -124,6 +124,19 @@ export async function updatePost(id: number, input: PostInput): Promise<UpdateRe
   }
 }
 
+/** 投稿を写真ごと消す。もう無い時（404）も、消えているので deleted */
+export async function deletePost(id: number): Promise<'deleted' | 'logged_out' | 'failed'> {
+  try {
+    const response = await authFetch(`/api/posts/${id}`, { method: 'DELETE' })
+    if (response === 'logged_out') {
+      return 'logged_out'
+    }
+    return response.status === 204 || response.status === 404 ? 'deleted' : 'failed'
+  } catch {
+    return 'failed'
+  }
+}
+
 /** 写真を読む。<img> は access token を付けられないので、ここで取ってから表示する。読めない時は null */
 export async function getImage(id: number): Promise<Blob | null> {
   try {

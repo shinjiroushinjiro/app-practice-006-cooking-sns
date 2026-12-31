@@ -8,7 +8,7 @@ type Props = {
   posted: boolean
   /** 「写真を載せる」を押した時。今の一番新しい投稿の番号を渡す（投稿できたかを確かめるため） */
   onCompose: (newestId: number) => void
-  /** 右上のアイコンを押した時 */
+  /** 右上のアイコンか、自分の投稿の「直す・消すは自分のページで」を押した時 */
   onMyPage: () => void
   /** ログインが切れた時 */
   onExpired: () => void
@@ -81,7 +81,18 @@ export function HomePage({ posted, onCompose, onMyPage, onExpired }: Props) {
               掲載しました
             </p>
           )}
-          <PostList {...list} load={load} />
+          <PostList
+            {...list}
+            load={load}
+            // 押し間違いを防ぐため、直す・消すは、ここではできない
+            foot={(post) =>
+              post.mine && (
+                <button type="button" className="card-tomy" onClick={onMyPage}>
+                  直す・消すは自分のページで<span aria-hidden="true"> ›</span>
+                </button>
+              )
+            }
+          />
         </>
       )}
 

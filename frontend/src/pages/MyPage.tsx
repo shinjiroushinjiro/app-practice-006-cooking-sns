@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { getMe, getPosts, type PageResult } from '../api/posts.ts'
 import { Button } from '../components/Button.tsx'
 import { LogoutButton } from '../components/LogoutButton.tsx'
+import { PostActions } from '../components/PostActions.tsx'
 import { PostList } from '../components/PostList.tsx'
 import { usePostList } from '../components/usePostList.ts'
 
@@ -23,6 +25,7 @@ export function MyPage({ notice, onEdit, onCompose, onBack, onExpired, onLoggedO
   const [tab, setTab] = useState<'mine' | 'saved'>('mine')
   const [name, setName] = useState('')
   const [editPressed, setEditPressed] = useState(false)
+  const [deletedIds, setDeletedIds] = useState<number[]>([])
   const myId = useRef<number | null>(null)
   const list = usePostList(readPage, onExpired)
 
@@ -37,6 +40,13 @@ export function MyPage({ notice, onEdit, onCompose, onBack, onExpired, onLoggedO
       setName(result.me.name)
     }
     return getPosts(before, myId.current)
+  }
+
+  /** 押したボタンが無くなるので、キーボードと読み上げの位置を「消しました」に移す */
+  function showDeleted(id: number) {
+    // 知らせが画面に出てから移すため、すぐに描く
+    flushSync(() => setDeletedIds((before) => [...before, id]))
+    document.getElementById(`deleted-${id}`)?.focus()
   }
 
   return (
@@ -84,7 +94,18 @@ export function MyPage({ notice, onEdit, onCompose, onBack, onExpired, onLoggedO
               {notice}
             </p>
           )}
-          <PostList {...list} onEdit={onEdit} />
+          <PostList
+            {...list}
+            deletedIds={deletedIds}
+            foot={(post) => (
+              <PostActions
+                post={post}
+                onEdit={() => onEdit(post.id)}
+                onDeleted={() => showDeleted(post.id)}
+                onExpired={onExpired}
+              />
+            )}
+          />
           {list.state === 'ready' && list.posts.length === 0 && (
             <div className="my-compose">
               <button type="button" className="compose-open" onClick={onCompose}>
