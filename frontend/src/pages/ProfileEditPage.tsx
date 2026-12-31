@@ -1,9 +1,13 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
-import { getMe, updateMe, type MeResult, type Profile, type ProfileInput } from '../api/users.ts'
+import { updateIcon } from '../api/icons.ts'
+import { getMe, getMeRenewed, updateMe, type MeResult, type Profile, type ProfileInput } from '../api/users.ts'
 import { Button } from '../components/Button.tsx'
+import { IconPicker } from '../components/IconPicker.tsx'
 import { forgetLists } from '../components/keptLists.ts'
 import { LeaveConfirm } from '../components/LeaveConfirm.tsx'
+import type { PickedPhoto } from '../components/PhotoPicker.tsx'
 import { TextField } from '../components/TextField.tsx'
+import { ICON_SIDE, shrink } from '../photo.ts'
 import { remaining } from './postRules.ts'
 import { findProblem } from './registerRules.ts'
 
@@ -12,6 +16,7 @@ const BIO_MAX = 100
 
 const failureTexts = {
   refused: '保存できませんでした。\n名前と一言を確かめてください',
+  iconRefused: '保存できませんでした。\n別の写真を選んでください',
   unsent: '保存できませんでした。\n書いた内容は残っています',
   other: '別の人でログインしています。\n「やめる」を押して、開き直してください',
   failed: '保存できたか確かめられませんでした。\n書いた内容は残っています',
@@ -100,26 +105,61 @@ function ProfileForm({ profile, expired, onSaved, onClose, onExpired }: FormProp
   const [errors, setErrors] = useState<Errors>({})
   const [failure, setFailure] = useState<keyof typeof failureTexts | null>(null)
   const [sending, setSending] = useState(false)
+  // 選んだアイコン。saved は、もう保存できた
+  const [icon, setIcon] = useState<(PickedPhoto & { saved: boolean }) | null>(null)
+  const [iconError, setIconError] = useState('')
+  // 選んだ写真を小さくしている間
+  const [preparing, setPreparing] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
   const saved = useRef(false)
   const bioId = useId()
 
   const now = { name: input.name.trim(), bio: input.bio.trim() }
-  const dirty = now.name !== profile.name || now.bio !== profile.bio
+  const iconWaiting = icon !== null && !icon.saved
+  const dirty = preparing || iconWaiting || now.name !== profile.name || now.bio !== profile.bio
   const bioLeft = remaining(input.bio, BIO_MAX)
 
-  /** 途中で別の人がログインし直した時に、その人の名前を書き換えないように、保存の前に確かめる */
+  // 選び直した時と、画面を閉じる時に、選んだ写真の表示用の URL を捨てる
+  const iconUrl = icon?.url
+  useEffect(() => () => {
+    if (iconUrl) URL.revokeObjectURL(iconUrl)
+  }, [iconUrl])
+
+  async function pickIcon(file: File) {
+    setPreparing(true)
+    setFailure(null)
+    const result = await shrink(file, ICON_SIDE)
+    // 使えない写真の時は、前に選んだ写真を残す
+    if (result.ok) {
+      setIcon({ blob: result.blob, url: URL.createObjectURL(result.blob), saved: false })
+    }
+    setIconError(result.ok ? '' : result.message)
+    setPreparing(false)
+  }
+
+  /** 途中で別の人がログインし直した時に、その人の分を書き換えないように、保存の前に確かめる */
   async function save() {
-    const me = await getMe()
+    const me = await (iconWaiting ? getMeRenewed() : getMe())
     if (me.status !== 'ok') {
       return me.status === 'logged_out' ? 'logged_out' : 'unsent'
     }
-    return me.profile.id === profile.id ? updateMe(now) : 'other'
+    if (me.profile.id !== profile.id) {
+      return 'other'
+    }
+    if (iconWaiting) {
+      const result = await updateIcon(profile.id, icon.blob)
+      if (result !== 'saved') {
+        return result === 'refused' ? 'iconRefused' : result
+      }
+      // この後の名前と一言だけが失敗した時に、写真をもう一度送らない
+      setIcon({ ...icon, saved: true })
+    }
+    return updateMe(now)
   }
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (sending) {
+    if (sending || preparing) {
       return
     }
     const nameError = findProblem('name', now.name)
@@ -157,6 +197,13 @@ function ProfileForm({ profile, expired, onSaved, onClose, onExpired }: FormProp
   return (
     <>
       <form ref={formRef} onSubmit={submit} noValidate>
+        <IconPicker
+          userId={profile.id}
+          picked={icon?.url ?? null}
+          error={iconError}
+          disabled={sending || preparing}
+          onPick={pickIcon}
+        />
         <TextField
           label="名前"
           {...remaining(input.name, NAME_MAX)}
@@ -190,10 +237,11 @@ function ProfileForm({ profile, expired, onSaved, onClose, onExpired }: FormProp
         </div>
         {failure && (
           <p className="error entry-failure" role="alert">
+            {icon?.saved && failure !== 'other' && 'アイコンは保存しました。名前と一言は、'}
             {failureTexts[failure]}
           </p>
         )}
-        <Button type="submit" look="primary" disabled={sending}>
+        <Button type="submit" look="primary" disabled={sending || preparing}>
           {sending ? '保存しています…' : failure === 'failed' || failure === 'unsent' ? 'もう一度保存する' : '直した内容を保存'}
         </Button>
       </form>

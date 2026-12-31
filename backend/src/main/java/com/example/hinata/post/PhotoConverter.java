@@ -25,7 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
  * 形式は、ファイル名や Content-Type ではなく、中身の始めの印で決める。
  */
 @Component
-class PhotoConverter {
+public class PhotoConverter {
 
 	/** 1 枚の上限（5MB）。 */
 	private static final long MAX_BYTES = 5L * 1024 * 1024;
@@ -40,7 +40,7 @@ class PhotoConverter {
 	private static final byte[] PNG_SIGN = { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' };
 
 	/** 使えない写真なら null。大きな写真はメモリーを多く使うので、1 枚ずつ順番に作り直す。 */
-	synchronized byte[] toJpeg(MultipartFile file) throws IOException {
+	public synchronized byte[] toJpeg(MultipartFile file) throws IOException {
 		if (file.getSize() > MAX_BYTES) {
 			return null;
 		}

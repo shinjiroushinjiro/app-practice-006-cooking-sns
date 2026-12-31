@@ -24,14 +24,21 @@ public class BodySizeFilter extends OncePerRequestFilter {
 	/** 文字だけの窓口には十分な大きさ。 */
 	private static final long MAX_BYTES = 16 * 1024;
 
-	/** 写真を送る窓口だけの上限。5MB の写真 4 枚と、文字と区切りの分。 */
-	private static final long MAX_PHOTO_BYTES = 4 * 5 * 1024 * 1024 + 64 * 1024;
+	/** 投稿する窓口だけの上限。5MB の写真 4 枚と、文字と区切りの分。 */
+	private static final long MAX_POST_BYTES = 4 * 5 * 1024 * 1024 + 64 * 1024;
+
+	/** アイコンを替える窓口だけの上限。5MB の写真 1 枚と、区切りの分。 */
+	private static final long MAX_ICON_BYTES = 5 * 1024 * 1024 + 64 * 1024;
 
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
-		boolean photos = "POST".equals(request.getMethod()) && "/api/posts".equals(request.getRequestURI());
-		if (request.getContentLengthLong() > (photos ? MAX_PHOTO_BYTES : MAX_BYTES)) {
+		long max = switch (request.getMethod() + " " + request.getRequestURI()) {
+			case "POST /api/posts" -> MAX_POST_BYTES;
+			case "PUT /api/me/icon" -> MAX_ICON_BYTES;
+			default -> MAX_BYTES;
+		};
+		if (request.getContentLengthLong() > max) {
 			response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
 			return;
 		}

@@ -1,12 +1,13 @@
-/** 送る前の写真の、長い方の長さの上限（px） */
-const MAX_SIDE = 1600
+/** 送る前の写真の、長い方の長さの上限（px）。アイコンは、一覧に何人分も並ぶので軽くする */
+export const PHOTO_SIDE = 1600
+export const ICON_SIDE = 800
 const MAX_BYTES = 5 * 1024 * 1024
 const QUALITY = 0.85
 
 export type ShrinkResult = { ok: true; blob: Blob } | { ok: false; message: string }
 
-/** 選んだ写真を、長い方が 1600px までの JPEG にする。向きは正しくなり、撮った場所の情報は消える。 */
-export async function shrink(file: File): Promise<ShrinkResult> {
+/** 選んだ写真を、長い方が maxSide までの JPEG にする。向きは正しくなり、撮った場所の情報は消える。 */
+export async function shrink(file: File, maxSide: number): Promise<ShrinkResult> {
   if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
     return { ok: false, message: 'JPEG か PNG の写真を選んでください' }
   }
@@ -14,7 +15,7 @@ export async function shrink(file: File): Promise<ShrinkResult> {
   try {
     const image = await createImageBitmap(file, { imageOrientation: 'from-image' })
     // 小さい写真は、引き伸ばさない
-    const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height))
+    const scale = Math.min(1, maxSide / Math.max(image.width, image.height))
     const canvas = document.createElement('canvas')
     canvas.width = Math.round(image.width * scale)
     canvas.height = Math.round(image.height * scale)

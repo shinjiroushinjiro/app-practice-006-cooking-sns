@@ -5,7 +5,7 @@ import { forgetLists } from '../components/keptLists.ts'
 import { LeaveConfirm } from '../components/LeaveConfirm.tsx'
 import { MAX_PHOTOS, PhotoPicker, type PickedPhoto } from '../components/PhotoPicker.tsx'
 import { PostFields } from '../components/PostFields.tsx'
-import { shrink } from '../photo.ts'
+import { PHOTO_SIDE, shrink } from '../photo.ts'
 import { checkPost, trimPost, type PostErrors } from './postRules.ts'
 
 type Props = {
@@ -51,7 +51,7 @@ export function ComposePage({ newestId, expired, onPosted, onClose, onExpired }:
     const added: PickedPhoto[] = []
     // 使えない写真があっても、ほかの写真は残す
     for (const file of files.slice(0, MAX_PHOTOS - photos.length)) {
-      const result = await shrink(file)
+      const result = await shrink(file, PHOTO_SIDE)
       if (result.ok) {
         added.push({ blob: result.blob, url: URL.createObjectURL(result.blob) })
       } else {
