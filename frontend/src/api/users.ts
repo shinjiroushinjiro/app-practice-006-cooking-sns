@@ -13,16 +13,21 @@ export type ProfileInput = {
   bio: string
 }
 
-export type MeResult = { status: 'ok'; profile: Profile } | { status: 'logged_out' } | { status: 'failed' }
+/** 自分のこと。isTeacher は「お知らせを書く」を出すかだけに使う（書けるかは API が確かめる） */
+export type Me = Profile & { isTeacher: boolean }
 
-export type ProfileResult = MeResult | { status: 'not_found' }
+type ReadResult<T> = { status: 'ok'; profile: T } | { status: 'logged_out' } | { status: 'failed' }
+
+export type MeResult = ReadResult<Me>
+
+export type ProfileResult = ReadResult<Profile> | { status: 'not_found' }
 
 /** failed は、保存できたかどうかが分からない（通信が切れた、サーバーの失敗） */
 export type SaveProfileResult = 'saved' | 'refused' | 'logged_out' | 'failed'
 
-/** 自分の番号・名前・一言 */
+/** 自分の番号・名前・一言と、先生かどうか */
 export async function getMe(): Promise<MeResult> {
-  const result = await readProfile('/api/me')
+  const result = await read<Me>('/api/me')
   return result.status === 'not_found' ? { status: 'failed' } : result
 }
 
@@ -40,10 +45,10 @@ export async function getMeRenewed(): Promise<MeResult> {
 
 export async function getProfile(id: number): Promise<ProfileResult> {
   // URL に数字でない物を入れた時
-  return Number.isSafeInteger(id) ? readProfile(`/api/users/${id}`) : { status: 'not_found' }
+  return Number.isSafeInteger(id) ? read<Profile>(`/api/users/${id}`) : { status: 'not_found' }
 }
 
-async function readProfile(path: string): Promise<ProfileResult> {
+async function read<T>(path: string): Promise<ReadResult<T> | { status: 'not_found' }> {
   try {
     const response = await authFetch(path)
     if (response === 'logged_out') {
@@ -55,8 +60,7 @@ async function readProfile(path: string): Promise<ProfileResult> {
     if (response.status !== 200) {
       return { status: 'failed' }
     }
-    const { id, name, bio } = await response.json()
-    return { status: 'ok', profile: { id, name, bio } }
+    return { status: 'ok', profile: await response.json() }
   } catch {
     return { status: 'failed' }
   }
