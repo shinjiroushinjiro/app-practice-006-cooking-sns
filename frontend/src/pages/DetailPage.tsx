@@ -19,6 +19,8 @@ type SendOutcome = 'yes' | 'no' | 'unknown' | 'refused' | 'not_found' | 'logged_
 
 type Props = {
   postId: number
+  /** 一覧のコメントのボタンを押して開いた時は true。コメントが 0 件なら、書く欄を見せる */
+  fromButton: boolean
   /** ログインした回数。入り直したら、書いた文は残して、投稿とコメントを読み直す */
   entered: number
   /** ログインが切れて、この画面を隠している */
@@ -38,7 +40,7 @@ type Props = {
 
 /** 投稿の詳細。コメントを読む・書く・消す */
 export function DetailPage(props: Props) {
-  const { postId, entered, expired, onChanged, onSpread, onGone, onAuthor, onClose, onExpired } = props
+  const { postId, fromButton, entered, expired, onChanged, onSpread, onGone, onAuthor, onClose, onExpired } = props
   const [post, setPost] = useState<Post | null>(null)
   const [comments, setComments] = useState<Comment[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'failed' | 'gone'>('loading')
@@ -52,6 +54,9 @@ export function DetailPage(props: Props) {
   const [deleted, setDeleted] = useState(false)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  // 開いて最初に読めた時に、1 回だけ書く欄まで動かす
+  const toForm = useRef(fromButton)
   const never = useRef(false)
   // この画面で、スタンプ・保存・コメントを変えた回数
   const changes = useRef(0)
@@ -108,6 +113,16 @@ export function DetailPage(props: Props) {
       onChanged({ ...post, commentCount: comments.length })
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [post, comments])
+
+  // 「コメントを書く」（0 件の時のボタン）で開いたら、書く欄と送るボタンが見える所まで動かす
+  useEffect(() => {
+    if (post && toForm.current) {
+      toForm.current = false
+      if (comments.length === 0) {
+        formRef.current?.scrollIntoView({ block: 'end' })
+      }
+    }
   }, [post, comments])
 
   /** 前の送信で届いていたか。読み直して、同じ文の自分のコメントが増えていれば届いている */
@@ -227,7 +242,7 @@ export function DetailPage(props: Props) {
               ))}
             </ul>
           </section>
-          <form className="comment-form" onSubmit={submit} noValidate>
+          <form ref={formRef} className="comment-form" onSubmit={submit} noValidate>
             <div className="field">
               <label htmlFor={bodyId}>コメントを書く</label>
               <p id={`${bodyId}-hint`} className={left.over ? 'field-hint over' : 'field-hint'}>

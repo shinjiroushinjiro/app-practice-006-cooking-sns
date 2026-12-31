@@ -111,7 +111,7 @@ function NewsText({ news }: { news: Announcement }) {
       <p>
         <time dateTime={news.createdAt}>{dateText(news.createdAt)}</time>
       </p>
-      <p className="card-body">{news.body}</p>
+      <p className="card-body news-body">{news.body}</p>
     </>
   )
 }

@@ -61,6 +61,8 @@ export function HomePage(props: Props) {
       {word && (
         <div className="find-result">
           <p>「{word}」を探した結果</p>
+          {/* 戻る文字より先に読めるように、一覧の下ではなく、ここに出す */}
+          {list.state === 'ready' && list.posts.length === 0 && <p role="status">見つかりませんでした</p>}
           <button type="button" onClick={() => onSearch('')}>
             みんなの一覧に戻る
           </button>
@@ -74,7 +76,7 @@ export function HomePage(props: Props) {
       <PostList
         {...list}
         load={load}
-        emptyText={word ? '見つかりませんでした' : undefined}
+        emptyText={word ? '' : undefined}
         onExpired={onExpired}
         onOpen={(post) => {
           list.keep(post.id)
