@@ -41,7 +41,8 @@ try {
     if (-not $command -or $command -notmatch 'branch') { exit 0 }
     $dir = $data.cwd
     if (-not $dir) { $dir = (Get-Location).Path }
-    $projectRepo = Get-RepoFolder $dir
+    # 守る対象は、このフックを置いたリポジトリ。今いる場所で決めると、別の場所から消す時に守れない
+    $projectRepo = Get-RepoFolder $PSScriptRoot
 
     foreach ($segment in (Split-Command $command)) {
         $w = @(Get-CommandWords $segment.Words)
@@ -70,10 +71,12 @@ try {
         $remote = $false
         $names = @()
         for ($i++; $i -lt $w.Count; $i++) {
-            if ($w[$i] -match '^\d?>+$') { $i++ }
-            elseif ($w[$i] -match '^\d?>') { continue }
+            # 後ろのコメントと、出力の行き先（2>/dev/null や *>$null）は、枝の名前ではない
+            if ($w[$i] -match '^#') { break }
+            elseif ($w[$i] -match '^[\d*]?>+$') { $i++ }
+            elseif ($w[$i] -match '^[\d*]?>') { continue }
             elseif ($w[$i] -match '^--d(e(l(e(te?)?)?)?)?$') { $delete = $true }
-            elseif ($w[$i] -match '^--r') { $remote = $true }
+            elseif ($w[$i] -match '^--rem') { $remote = $true }
             elseif ($w[$i] -match '^-[a-z]+$') {
                 if ($w[$i] -match 'd') { $delete = $true }
                 if ($w[$i] -cmatch 'r') { $remote = $true }

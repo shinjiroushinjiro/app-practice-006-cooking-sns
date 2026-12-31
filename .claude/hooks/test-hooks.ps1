@@ -11,12 +11,13 @@ $script:failed = 0
 function Test-Hook($Hook, $Dir, $Want, $Command, $RawInput) {
     $json = if ($RawInput) { $RawInput } else { @{ tool_input = @{ command = $Command }; cwd = $Dir } | ConvertTo-Json -Compress }
     $ErrorActionPreference = 'SilentlyContinue'
-    $json | powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot $Hook) 2>$null | Out-Null
+    $file = if ([System.IO.Path]::IsPathRooted($Hook)) { $Hook } else { Join-Path $PSScriptRoot $Hook }
+    $json | powershell -NoProfile -ExecutionPolicy Bypass -File $file 2>$null | Out-Null
     $got = switch ($LASTEXITCODE) { 0 { 'pass' } 2 { 'block' } default { "error($LASTEXITCODE)" } }
     $mark = 'OK'
     if ($got -ne $Want) { $mark = 'NG'; $script:failed++ }
     $shown = if ($RawInput) { "(壊れた入力) $RawInput" } else { $Command -replace "`r?`n", ' <改行> ' }
-    "$mark  $Hook  want=$Want got=$got  $shown"
+    "$mark  $(Split-Path $Hook -Leaf)  want=$Want got=$got  $shown"
 }
 
 $p = 'block-port-change.ps1'
@@ -120,7 +121,6 @@ Test-Hook $q $onBranch block $create
 Test-Hook $q $withRecord pass "cd '$onBranch' && $create"
 Test-Hook $q $onBranch block '' 'not json'
 
-$d = 'block-unmerged-branch-delete.ps1'
 # merged はマージ済み、same はコミットを足していない、open はマージ前、extra はマージの後にコミットを足した枝
 $del = Join-Path $base 'delete'
 git init -q -b main $del
@@ -139,6 +139,11 @@ git @git switch -q -c feature/open main
 git @git commit -q --allow-empty -m open
 git @git switch -q main
 [void](New-Item -ItemType Directory -Force (Join-Path $del 'sub'))
+# 守る対象はフックの置き場所で決まるので、試し用のリポジトリに写して動かす
+$delHooks = Join-Path $del '.claude\hooks'
+[void](New-Item -ItemType Directory -Force $delHooks)
+Copy-Item (Join-Path $PSScriptRoot 'block-unmerged-branch-delete.ps1'), (Join-Path $PSScriptRoot 'split-command.ps1') $delHooks
+$d = Join-Path $delHooks 'block-unmerged-branch-delete.ps1'
 Test-Hook $d $del pass 'git branch -d merged'
 Test-Hook $d $del pass 'git branch -d same'
 Test-Hook $d $del block 'git branch -d feature/open'
@@ -153,7 +158,10 @@ Test-Hook $d $del block 'git branch -D -- feature/open'
 Test-Hook $d $del block 'git.exe branch -D "feature/open"'
 Test-Hook $d $del block 'git -c color.ui=false branch -D feature/open'
 Test-Hook $d $del block 'git branch -D feature/open 2>&1'
+Test-Hook $d $del block 'git branch -D --recurse-submodules feature/open'
 Test-Hook $d $del pass 'git branch -d merged > out.txt'
+Test-Hook $d $del pass 'git branch -d merged *>$null'
+Test-Hook $d $del pass 'git branch -d merged # feature/open は残す'
 # 複数の枝は、1 つでもマージ前なら止める
 Test-Hook $d $del block 'git branch -d merged feature/open'
 Test-Hook $d $del pass 'git branch -d merged same'
@@ -181,8 +189,14 @@ Test-Hook $d $del block 'git -C sub branch -D feature/open'
 $delTree = Join-Path $base 'delete-tree'
 git -C $del worktree add -q --detach $delTree main
 Test-Hook $d $del block "git -C '$delTree' branch -D feature/open"
-Test-Hook $d $onBranch pass "cd '$del' && git branch -D feature/open"
-Test-Hook $d $onBranch pass "git -C '$del' branch -D feature/open"
+# 今いる場所が別のリポジトリでも、このアプリの枝なら止める
+$other = Join-Path $base 'delete-other'
+git clone -q $del $other
+git -C $other branch -q feature/open origin/feature/open
+Test-Hook $d $other block "cd '$del' && git branch -D feature/open"
+Test-Hook $d $other block "git -C '$del' branch -D feature/open"
+Test-Hook $d $other pass 'git branch -D feature/open'
+Test-Hook $d $del pass "cd '$other' && git branch -D feature/open"
 # origin/main が無くて調べられない時は止める
 git @git update-ref -d refs/remotes/origin/main
 Test-Hook $d $del block 'git branch -d merged'
