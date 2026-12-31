@@ -369,7 +369,7 @@ class PostTests extends PostApiTestSupport {
 	// ---- GET /api/me ----
 
 	@Test
-	void 自分の番号と名前だけを返しほかの人の番号を付けても変わらない() throws Exception {
+	void 自分の番号と名前と一言だけを返しほかの人の番号を付けても変わらない() throws Exception {
 		assertMe(get(ME, bearer(hana)), userId(ID), NAME);
 		assertMe(get(ME, bearer(ken)), userId(OTHER_ID), OTHER_NAME);
 		assertMe(get(ME + "?id=" + userId(OTHER_ID) + "&userId=" + userId(OTHER_ID), bearer(hana)), userId(ID), NAME);
@@ -498,7 +498,7 @@ class PostTests extends PostApiTestSupport {
 	private void assertMe(HttpResponse<String> response, long id, String name) {
 		assertThat(response.statusCode()).isEqualTo(200);
 		JsonNode me = JSON.readTree(response.body());
-		assertThat(me.propertyNames()).containsExactlyInAnyOrder("id", "name");
+		assertThat(me.propertyNames()).containsExactlyInAnyOrder("id", "name", "bio");
 		assertThat(me.get("id").isIntegralNumber()).isTrue();
 		assertThat(me.get("id").asLong()).isEqualTo(id);
 		assertThat(me.get("name").asString()).isEqualTo(name);

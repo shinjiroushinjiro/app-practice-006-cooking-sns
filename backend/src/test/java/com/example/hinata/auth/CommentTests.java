@@ -226,10 +226,12 @@ class CommentTests extends PostApiTestSupport {
 		return comments;
 	}
 
-	/** 決めた項目だけで、利用者の番号などの余分な物は返さない。 */
+	/** 決めた項目だけで、ログイン ID などの余分な物は返さない。書いた人の番号が合うかは ProfileTests。 */
 	private static void assertComment(JsonNode comment, String authorName, String body, boolean mine) {
-		assertThat(comment.propertyNames()).containsExactlyInAnyOrder("id", "authorName", "body", "createdAt", "mine");
+		assertThat(comment.propertyNames()).containsExactlyInAnyOrder("id", "authorId", "authorName", "body",
+				"createdAt", "mine");
 		assertThat(comment.get("id").isIntegralNumber()).isTrue();
+		assertThat(comment.get("authorId").isIntegralNumber()).isTrue();
 		assertThat(comment.get("authorName").asString()).isEqualTo(authorName);
 		assertThat(comment.get("body").asString()).isEqualTo(body);
 		assertThat(comment.get("mine").asBoolean()).isEqualTo(mine);
