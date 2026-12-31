@@ -9,12 +9,16 @@ import java.util.stream.Collectors;
 
 import com.example.hinata.post.PostMapper.Image;
 import com.example.hinata.post.PostMapper.Row;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** 投稿と写真を、まとめて保存したり読んだりする役。 */
 @Service
 class PostService {
+
+	private static final Logger log = LoggerFactory.getLogger(PostService.class);
 
 	private final PostMapper posts;
 
@@ -57,6 +61,29 @@ class PostService {
 	Post update(long id, long userId, PostRequest request) {
 		Row row = this.posts.update(id, userId, request.dishName(), request.body());
 		return (row == null) ? null : withImages(List.of(row)).getFirst();
+	}
+
+	/** 本人の投稿の時だけ、写真のファイルごと消す。消せなかった時は false。 */
+	boolean delete(long id, long userId) {
+		List<String> names = this.posts.findImagePaths(id);
+		if (this.posts.delete(id, userId) == 0) {
+			return false;
+		}
+		// ファイルは、行が消えてから消す。逆にすると、失敗した時に写真の出ない投稿が残る
+		for (String name : names) {
+			try {
+				this.folder.delete(name);
+			}
+			catch (IOException ex) {
+				// 投稿は消えているので、残りを続ける。例外の文にはフォルダーの場所が入るので、書かない
+				log.atWarn()
+					.addKeyValue("event", "photo_delete_failed")
+					.addKeyValue("postId", id)
+					.addKeyValue("file", name)
+					.log("消した投稿の写真のファイルが残った 投稿={} ファイル={}", id, name);
+			}
+		}
+		return true;
 	}
 
 	boolean exists(long id) {

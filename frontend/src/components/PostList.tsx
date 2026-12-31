@@ -1,19 +1,29 @@
+import type { ReactNode } from 'react'
+import type { Post } from '../api/posts.ts'
 import { Button } from './Button.tsx'
 import { PostCard } from './PostCard.tsx'
 import type { PostListState } from './usePostList.ts'
 
 type Props = PostListState & {
-  /** 投稿の「直す」を押した時。無い時は、ボタンを出さない */
-  onEdit?: (id: number) => void
+  /** 投稿ごとに、感想の下に出す物 */
+  foot?: (post: Post) => ReactNode
+  /** この画面で消した投稿の番号。同じ場所に「消しました」と出す */
+  deletedIds?: number[]
 }
 
 /** 投稿の一覧と、その下の「もっと見る」や知らせ */
-export function PostList({ posts, hasMore, state, load, onEdit }: Props) {
+export function PostList({ posts, hasMore, state, load, foot, deletedIds = [] }: Props) {
   return (
     <>
-      {posts.map((post) => (
-        <PostCard post={post} onEdit={onEdit && (() => onEdit(post.id))} key={post.id} />
-      ))}
+      {posts.map((post) =>
+        deletedIds.includes(post.id) ? (
+          <p className="card card-posted" id={`deleted-${post.id}`} tabIndex={-1} key={post.id}>
+            「{post.dishName}」を消しました
+          </p>
+        ) : (
+          <PostCard post={post} foot={foot?.(post)} key={post.id} />
+        ),
+      )}
       <div className="home-end">
         {state === 'loading' && <p role="status">読み込んでいます…</p>}
         {state === 'failed' && (

@@ -15,6 +15,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
@@ -62,15 +64,34 @@ public class PostController {
 		if (post != null) {
 			return post;
 		}
-		if (!posts.exists(id)) {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		throw refused(id, userId(jwt), "post_edit_refused", "他人の投稿を直そうとしたので断った 番号={} 投稿={}");
+	}
+
+	/** 写真ごと消す。消せるのは本人だけ。元には戻せない。 */
+	@DeleteMapping("/api/posts/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+		if (!posts.delete(id, userId(jwt))) {
+			throw refused(id, userId(jwt), "post_delete_refused", "他人の投稿を消そうとしたので断った 番号={} 投稿={}");
 		}
-		log.atWarn()
-			.addKeyValue("event", "post_edit_refused")
+		log.atInfo()
+			.addKeyValue("event", "post_deleted")
 			.addKeyValue("userId", userId(jwt))
 			.addKeyValue("postId", id)
-			.log("他人の投稿を直そうとしたので断った 番号={} 投稿={}", userId(jwt), id);
-		throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+			.log("投稿を消した 番号={} 投稿={}", userId(jwt), id);
+	}
+
+	/** 直す・消すができなかった理由。無い投稿なら 404、他人の投稿なら記録に残して 403。 */
+	private ResponseStatusException refused(long id, long userId, String event, String message) {
+		if (!posts.exists(id)) {
+			return new ResponseStatusException(HttpStatus.NOT_FOUND);
+		}
+		log.atWarn()
+			.addKeyValue("event", event)
+			.addKeyValue("userId", userId)
+			.addKeyValue("postId", id)
+			.log(message, userId, id);
+		return new ResponseStatusException(HttpStatus.FORBIDDEN);
 	}
 
 	/** 新しい順に 10 件。続きは、最後に受け取った投稿の番号を before に入れて頼む。 */

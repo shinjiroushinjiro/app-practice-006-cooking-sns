@@ -108,6 +108,11 @@ input:focus-visible {
   font-size: 20px;
 }
 
+.dialog p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .dialog .button-primary {
   margin-top: 16px;
 }
@@ -231,12 +236,35 @@ body:has(.home) {
   text-align: justify;
 }
 
-.card-edit {
+/* 押し間違えないように、「直す」と「消す」は離す */
+.card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 24px;
   margin-top: 12px;
+}
+
+.card-actions .button {
+  width: auto;
+}
+
+/* 自分のページへのリンク */
+.card-tomy {
+  display: block;
+  min-height: 44px;
+  margin: 8px 0 -8px auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .card-posted {
   padding: 12px 16px;
+  overflow-wrap: anywhere;
   font-weight: 700;
   text-align: center;
 }
