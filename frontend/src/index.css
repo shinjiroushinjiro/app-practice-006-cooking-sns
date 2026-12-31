@@ -254,7 +254,7 @@ body:has(.home) {
 .me .avatar {
   width: 44px;
   height: 44px;
-  border: 2px solid var(--orange);
+  border-color: var(--field-line);
 }
 
 /* 投稿やお知らせ。白とクリーム色だけでは切れ目が分かりにくいので、細い枠で囲む */
@@ -589,6 +589,8 @@ button.card-author {
 .my-who .button {
   flex: none;
   width: auto;
+  /* クリーム色の上では薄い枠が消えかけるので、切り替えの枠とそろえる */
+  border-color: var(--field-line);
 }
 
 .my-tabs {
