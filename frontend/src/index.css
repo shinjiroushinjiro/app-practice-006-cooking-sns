@@ -240,7 +240,7 @@ body:has(.home) {
 .icon-field .avatar {
   width: 96px;
   height: 96px;
-  border: 2px solid var(--orange);
+  border-color: var(--field-line);
 }
 
 .icon-field .button {
@@ -556,7 +556,7 @@ button.card-author {
 .my-who .avatar {
   width: 64px;
   height: 64px;
-  border: 2px solid var(--orange);
+  border-color: var(--field-line);
 }
 
 .my-touch {
@@ -672,9 +672,10 @@ button.card-author {
   width: 48px;
   height: 48px;
   padding: 0;
-  border: 1.5px solid var(--orange);
+  /* 縁は矢印と同じ色。明るい写真では縁が、暗い写真では中のクリーム色が目立つ */
+  border: 1.5px solid var(--brown);
   border-radius: 50%;
-  background: rgb(255 243 223 / 80%);
+  background: rgb(255 243 223 / 70%);
   background-clip: padding-box;
   cursor: pointer;
 }
