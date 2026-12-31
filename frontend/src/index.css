@@ -67,6 +67,12 @@ input:focus-visible {
   font-weight: 700;
 }
 
+/* 「消す」。赤は、消す時とエラーだけに使う */
+.button-danger {
+  border-color: var(--red);
+  color: var(--red);
+}
+
 .button-link {
   border-color: transparent;
   background: none;
@@ -106,7 +112,8 @@ input:focus-visible {
   margin-top: 16px;
 }
 
-/* 「やめる」は、大事なボタンから離す */
+/* 「やめる」と「消す」は、大事なボタンから離す */
+.dialog .button-danger,
 .dialog .button-link {
   margin-top: 24px;
 }
@@ -181,14 +188,14 @@ body:has(.home) {
   height: 36px;
   border: 1px solid var(--button-line);
   border-radius: 50%;
-  background: var(--cream);
+  /* アイコン画像を作るまでは、全員同じ絵 */
+  background: url('./assets/default-icon.svg') center / cover;
 }
 
 .me .avatar {
   width: 44px;
   height: 44px;
   border: 2px solid var(--orange);
-  background: #fff;
 }
 
 .card {
@@ -220,6 +227,14 @@ body:has(.home) {
 .card-body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  /* 最後の行のほかを、右端までそろえる */
+  text-align: justify;
+}
+
+.card-posted {
+  padding: 12px 16px;
+  font-weight: 700;
+  text-align: center;
 }
 
 .home-note,
@@ -430,6 +445,11 @@ body:has(.home) {
   border: 2px solid var(--red);
 }
 
+.field-hint.over {
+  color: var(--red);
+  font-weight: 700;
+}
+
 .error {
   margin-top: 8px;
   color: var(--red);
@@ -507,6 +527,32 @@ body:has(.home) {
 
 .entry [role='status'] {
   text-align: center;
+}
+
+/* 途中でログインが切れた時の説明。大事なボタンが画面に収まるように、余白を小さくする */
+.entry-notice {
+  margin-top: 4px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fff;
+  white-space: pre-line;
+}
+
+/* 投稿の画面。ログインと登録より間を広くする */
+.compose h1 {
+  margin-bottom: 12px;
+}
+
+.compose .field {
+  margin-top: 20px;
+}
+
+.compose .field input {
+  margin-top: 8px;
+}
+
+.compose form .button-primary {
+  margin-top: 28px;
 }
 
 .entry-help {

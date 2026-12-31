@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 768" width="768" height="768">
+  <!-- アイコン画像を選んでいない人の絵。丸まって眠っている猫 -->
+  <rect width="768" height="768" fill="#FFAD38"/>
+  <g stroke="#4A2A12" stroke-width="16" stroke-linejoin="round" stroke-linecap="round">
+    <!-- 体 -->
+    <path d="M190 480 C180 320 280 222 430 222 C580 222 672 330 672 450 C672 550 590 590 470 590 L280 580 C220 570 194 540 190 480 Z" fill="#FFF3DF"/>
+    <!-- 背中のしま -->
+    <path d="M430 258 L426 310 M500 268 L486 320 M562 304 L538 350" fill="none" stroke="#C98A4B" stroke-width="26"/>
+    <!-- しっぽ（こげ茶の線の上に、クリーム色を重ねる） -->
+    <path d="M636 520 C600 590 500 592 400 584" fill="none" stroke-width="88"/>
+    <path d="M636 520 C600 590 500 592 400 584" fill="none" stroke="#FFF3DF" stroke-width="56"/>
+    <!-- 顔と耳 -->
+    <path d="M136 470 L142 322 C144 306 160 304 170 314 L228 362 C256 354 292 354 320 362 L378 314 C388 304 404 306 406 322 L412 470 C412 556 356 606 274 606 C192 606 136 556 136 470 Z" fill="#FFF3DF"/>
+    <!-- 閉じた目 -->
+    <path d="M186 470 Q214 500 242 470 M306 470 Q334 500 362 470" fill="none"/>
+    <!-- 口 -->
+    <path d="M250 536 Q262 552 274 536 Q286 552 298 536" fill="none" stroke-width="12"/>
+  </g>
+  <!-- 鼻 -->
+  <path d="M258 512 L290 512 L274 532 Z" fill="#4A2A12"/>
+</svg>

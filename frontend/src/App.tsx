@@ -9,19 +9,27 @@ import { LoadingPage } from './pages/LoadingPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { RegisterPage } from './pages/RegisterPage.tsx'
 
-type Auth =
-  | { status: 'loading' | 'unreachable' | 'in' }
-  /** to は、ログインしていない人を案内する画面 */
-  | { status: 'out'; to: '/login' | '/register' }
+type Auth = 'loading' | 'unreachable' | 'in' | 'out'
+
+/** 使っている途中でログインが切れた時、何をしていたか */
+type Expired = 'reading' | 'writing'
+
+const expiredTexts = {
+  reading: 'ログインが切れました。\nもう一度ログインしてください',
+  writing: 'ログインが切れました。\n書いた内容は残っています。\nもう一度ログインすると、続きを書けます',
+}
 
 type Session = {
   auth: Auth
-  /** 使っている途中でログインが切れた */
-  expired: boolean
+  /** 使っている途中でログインが切れた。切れていない時は null */
+  expired: Expired | null
+  /** 掲載して一覧に戻ってきた */
+  posted: boolean
   enter: (token: string) => void
   leave: () => void
-  expire: () => void
+  expire: (doing: Expired) => void
   retry: () => void
+  setPosted: (posted: boolean) => void
 }
 
 const SessionContext = createContext<Session>(null!)
@@ -36,15 +44,15 @@ function Gate() {
     window.scrollTo(0, 0)
   }, [pathname])
 
-  if (auth.status === 'loading' || auth.status === 'unreachable') {
-    return <LoadingPage failed={auth.status === 'unreachable'} onRetry={retry} />
+  if (auth === 'loading' || auth === 'unreachable') {
+    return <LoadingPage failed={auth === 'unreachable'} onRetry={retry} />
   }
   const entry = pathname === '/login' || pathname === '/register'
   // replace にして、「戻る」で案内する前の画面に戻らないようにする
-  if (auth.status === 'out' && !entry) {
-    return <Navigate to={auth.to} replace />
+  if (auth === 'out' && !entry) {
+    return <Navigate to="/login" replace />
   }
-  if (auth.status === 'in' && entry) {
+  if (auth === 'in' && entry) {
     return <Navigate to="/" replace />
   }
   return <Outlet />
@@ -63,21 +71,27 @@ function Register() {
 }
 
 function Home() {
-  const { expire, leave } = use(SessionContext)
+  const { posted, expire, leave } = use(SessionContext)
   const navigate = useNavigate()
   return (
     <HomePage
+      posted={posted}
       onCompose={(newestId) => navigate('/posts/new', { state: { newestId } })}
-      onExpired={expire}
+      onExpired={() => expire('reading')}
       onLoggedOut={leave}
     />
   )
 }
 
 function Compose() {
-  const { expired, expire } = use(SessionContext)
+  const { expired, expire, setPosted } = use(SessionContext)
   const navigate = useNavigate()
   const location = useLocation()
+
+  // 前の「掲載しました」は、この画面を開いたら消す（「やめる」で戻った時に出さない）
+  useEffect(() => {
+    setPosted(false)
+  }, [setPosted])
 
   function close() {
     // このアプリで最初に開いた画面なら、戻る先が無いので一覧に置き換える
@@ -89,7 +103,16 @@ function Compose() {
   }
 
   return (
-    <ComposePage newestId={location.state?.newestId ?? 0} expired={expired} onClose={close} onExpired={expire} />
+    <ComposePage
+      newestId={location.state?.newestId ?? 0}
+      expired={expired !== null}
+      onPosted={() => {
+        setPosted(true)
+        close()
+      }}
+      onClose={close}
+      onExpired={() => expire('writing')}
+    />
   )
 }
 
@@ -108,29 +131,31 @@ const router = createBrowserRouter([
 ])
 
 function App() {
-  const [auth, setAuth] = useState<Auth>({ status: 'loading' })
+  const [auth, setAuth] = useState<Auth>('loading')
   // 使っている途中でログインが切れた。今の画面は残したまま、ログインの欄を出す
-  const [expired, setExpired] = useState(false)
+  const [expired, setExpired] = useState<Expired | null>(null)
+  const [posted, setPosted] = useState(false)
 
   function enter(token: string) {
     setAccessToken(token)
-    setExpired(false)
-    setAuth({ status: 'in' })
+    setExpired(null)
+    setAuth('in')
   }
 
-  function out(to: '/login' | '/register') {
+  function leave() {
     setAccessToken(null)
-    setExpired(false)
-    setAuth({ status: 'out', to })
+    setExpired(null)
+    setPosted(false)
+    setAuth('out')
   }
 
   function apply(result: RefreshResult) {
     if (result.status === 'logged_in') {
       enter(result.accessToken)
     } else if (result.status === 'logged_out') {
-      out('/login')
+      leave()
     } else {
-      setAuth({ status: 'unreachable' })
+      setAuth('unreachable')
     }
   }
 
@@ -139,25 +164,34 @@ function App() {
     refresh().then(apply)
   }, [])
 
+  // 下の方を見ていても、ログインが切れた説明が隠れないように、一番上から見せる
+  useEffect(() => {
+    if (expired) {
+      window.scrollTo(0, 0)
+    }
+  }, [expired])
+
   const session: Session = {
     auth,
     expired,
+    posted,
     enter,
-    leave: () => out('/login'),
-    expire: () => setExpired(true),
+    leave,
+    expire: setExpired,
     retry: () => {
-      setAuth({ status: 'loading' })
+      setAuth('loading')
       refresh().then(apply)
     },
+    setPosted,
   }
 
   return (
     <SessionContext value={session}>
       {expired && (
-        // 画面は移さないので、書いた内容は残る
-        <LoginPage onLoggedIn={enter} onRegister={() => out('/register')} />
+        // 画面は移さないので、書いた内容は残る。登録へ移ると消えるので、そのリンクは出さない
+        <LoginPage notice={expiredTexts[expired]} onLoggedIn={enter} />
       )}
-      <div hidden={expired}>
+      <div hidden={expired !== null}>
         <RouterProvider router={router} />
       </div>
     </SessionContext>
