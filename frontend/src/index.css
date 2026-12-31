@@ -228,7 +228,7 @@ body:has(.home) {
   object-fit: contain;
 }
 
-/* 名前と一言を直す画面の、アイコンを選ぶ所 */
+/* プロフィールを直す画面の、アイコンを選ぶ所 */
 .icon-field {
   display: flex;
   align-items: center;
