@@ -1,9 +1,10 @@
 import { createContext, use, useEffect, useState } from 'react'
-import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
+import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { refresh, type RefreshResult } from './api/auth.ts'
 import { setAccessToken } from './api/session.ts'
 import { ComposePage } from './pages/ComposePage.tsx'
+import { EditPage } from './pages/EditPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { LoadingPage } from './pages/LoadingPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
@@ -20,19 +21,23 @@ const expiredTexts = {
   writing: 'ログインが切れました。\n書いた内容は残っています。\nもう一度ログインすると、続きを書けます',
 }
 
+type Done = 'posted' | 'saved'
+
+const doneTexts = { posted: '掲載しました', saved: '保存しました' }
+
 type Session = {
   auth: Auth
   /** ログインした回数。ログインし直したことが分かる */
   entered: number
   /** 使っている途中でログインが切れた。切れていない時は null */
   expired: Expired | null
-  /** 掲載して一覧に戻ってきた */
-  posted: boolean
+  /** 掲載や保存をして、前の画面に戻ってきた。戻った画面で知らせる */
+  done: Done | null
   enter: (token: string) => void
   leave: () => void
   expire: (doing: Expired) => void
   retry: () => void
-  setPosted: (posted: boolean) => void
+  setDone: (done: Done | null) => void
 }
 
 const SessionContext = createContext<Session>(null!)
@@ -74,15 +79,15 @@ function Register() {
 }
 
 function Home() {
-  const { posted, expire, setPosted } = use(SessionContext)
+  const { done, expire, setDone } = use(SessionContext)
   const navigate = useNavigate()
   return (
     <HomePage
-      posted={posted}
+      posted={done === 'posted'}
       onCompose={(newestId) => navigate('/posts/new', { state: { newestId } })}
       onMyPage={() => {
         // 前の「掲載しました」を、自分のページに持ち込まない
-        setPosted(false)
+        setDone(null)
         navigate('/me')
       }}
       onExpired={() => expire('reading')}
@@ -91,18 +96,19 @@ function Home() {
 }
 
 function My() {
-  const { entered, posted, expire, leave, setPosted } = use(SessionContext)
+  const { entered, done, expire, leave, setDone } = use(SessionContext)
   const navigate = useNavigate()
   const close = useClose()
   return (
     <MyPage
       // ログインし直したら読み直す（別の人が入り直した時に、前の人の投稿を残さない）
       key={entered}
-      posted={posted}
+      notice={done && doneTexts[done]}
+      onEdit={(id) => navigate(`/posts/${id}/edit`)}
       // この画面から載せるのは、自分の投稿が 0 件の時だけ
       onCompose={() => navigate('/posts/new', { state: { newestId: 0 } })}
       onBack={() => {
-        setPosted(false)
+        setDone(null)
         close()
       }}
       onExpired={() => expire('reading')}
@@ -111,14 +117,13 @@ function My() {
   )
 }
 
-/** 前の画面へ戻る */
-function useClose() {
+/** 前の画面へ戻る。このアプリで最初に開いた画面なら、戻る先が無いので、first の画面に置き換える */
+function useClose(first = '/') {
   const navigate = useNavigate()
   const { key } = useLocation()
   return () => {
-    // このアプリで最初に開いた画面なら、戻る先が無いので一覧に置き換える
     if (key === 'default') {
-      navigate('/', { replace: true })
+      navigate(first, { replace: true })
     } else {
       navigate(-1)
     }
@@ -126,25 +131,50 @@ function useClose() {
 }
 
 function Compose() {
-  const { expired, expire, setPosted } = use(SessionContext)
+  const { expired, expire, setDone } = use(SessionContext)
   const location = useLocation()
   const close = useClose()
 
   // 前の「掲載しました」は、この画面を開いたら消す（「やめる」で戻った時に出さない）
   useEffect(() => {
-    setPosted(false)
-  }, [setPosted])
+    setDone(null)
+  }, [setDone])
 
   return (
     <ComposePage
       newestId={location.state?.newestId ?? 0}
       expired={expired !== null}
       onPosted={() => {
-        setPosted(true)
+        setDone('posted')
         close()
       }}
       onClose={close}
       onExpired={() => expire('writing')}
+    />
+  )
+}
+
+function Edit() {
+  const { expired, expire, setDone } = use(SessionContext)
+  const id = useParams().id
+  const close = useClose('/me')
+
+  // 前の知らせは、この画面を開いたら消す
+  useEffect(() => {
+    setDone(null)
+  }, [setDone])
+
+  return (
+    <EditPage
+      key={id}
+      postId={Number(id)}
+      expired={expired !== null}
+      onSaved={() => {
+        setDone('saved')
+        close()
+      }}
+      onClose={close}
+      onExpired={expire}
     />
   )
 }
@@ -157,6 +187,7 @@ const router = createBrowserRouter([
       { path: '/', element: <Home /> },
       { path: '/me', element: <My /> },
       { path: '/posts/new', element: <Compose /> },
+      { path: '/posts/:id/edit', element: <Edit /> },
       { path: '/login', element: <Login /> },
       { path: '/register', element: <Register /> },
       { path: '*', element: <Navigate to="/" replace /> },
@@ -168,7 +199,7 @@ function App() {
   const [auth, setAuth] = useState<Auth>('loading')
   // 使っている途中でログインが切れた。今の画面は残したまま、ログインの欄を出す
   const [expired, setExpired] = useState<Expired | null>(null)
-  const [posted, setPosted] = useState(false)
+  const [done, setDone] = useState<Done | null>(null)
   const [entered, setEntered] = useState(0)
 
   function enter(token: string) {
@@ -181,7 +212,7 @@ function App() {
   function leave() {
     setAccessToken(null)
     setExpired(null)
-    setPosted(false)
+    setDone(null)
     setAuth('out')
   }
 
@@ -211,7 +242,7 @@ function App() {
     auth,
     entered,
     expired,
-    posted,
+    done,
     enter,
     leave,
     expire: setExpired,
@@ -219,7 +250,7 @@ function App() {
       setAuth('loading')
       refresh().then(apply)
     },
-    setPosted,
+    setDone,
   }
 
   return (

@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -51,6 +53,24 @@ public class PostController {
 			MultipartHttpServletRequest form) throws IOException {
 		Post post = posts.create(userId(jwt), request, convert(form.getFiles("photos")));
 		return ResponseEntity.status(HttpStatus.CREATED).body(post);
+	}
+
+	/** 料理名と感想を直す。直せるのは本人だけ（写真は替えられない）。 */
+	@PutMapping(path = "/api/posts/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
+	Post update(@AuthenticationPrincipal Jwt jwt, @PathVariable long id, @Valid @RequestBody PostRequest request) {
+		Post post = posts.update(id, userId(jwt), request);
+		if (post != null) {
+			return post;
+		}
+		if (!posts.exists(id)) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		}
+		log.atWarn()
+			.addKeyValue("event", "post_edit_refused")
+			.addKeyValue("userId", userId(jwt))
+			.addKeyValue("postId", id)
+			.log("他人の投稿を直そうとしたので断った 番号={} 投稿={}", userId(jwt), id);
+		throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 	}
 
 	/** 新しい順に 10 件。続きは、最後に受け取った投稿の番号を before に入れて頼む。 */

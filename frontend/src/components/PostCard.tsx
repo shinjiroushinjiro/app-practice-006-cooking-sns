@@ -1,4 +1,5 @@
 import type { Post } from '../api/posts.ts'
+import { Button } from './Button.tsx'
 import { PhotoSlider } from './PhotoSlider.tsx'
 
 const yearFormat = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric' })
@@ -11,7 +12,13 @@ function dateText(createdAt: string) {
   return year === yearFormat.format(new Date()) ? dayFormat.format(date) : year + dayFormat.format(date)
 }
 
-export function PostCard({ post }: { post: Post }) {
+type Props = {
+  post: Post
+  /** 「直す」を押した時。無い時は、ボタンを出さない */
+  onEdit?: () => void
+}
+
+export function PostCard({ post, onEdit }: Props) {
   return (
     <article className="card">
       <div className="card-who">
@@ -22,6 +29,14 @@ export function PostCard({ post }: { post: Post }) {
       {post.imageIds.length > 0 && <PhotoSlider imageIds={post.imageIds} dishName={post.dishName} />}
       <h2 className="card-dish">{post.dishName}</h2>
       <p className="card-body">{post.body}</p>
+      {onEdit && (
+        <div className="card-edit">
+          {/* 同じ名前のボタンが並ぶので、読み上げでは、どの料理かも伝える */}
+          <Button aria-label={`${post.dishName}を直す`} onClick={onEdit}>
+            直す
+          </Button>
+        </div>
+      )}
     </article>
   )
 }

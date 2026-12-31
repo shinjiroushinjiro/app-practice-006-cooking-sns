@@ -23,6 +23,22 @@ public interface PostMapper {
 			""", affectData = true)
 	Row insert(long userId, String dishName, String body);
 
+	/** 本人（userId）の投稿の時だけ直して、一覧と同じ形で返す。他人の投稿や、無い投稿なら何も変えず null。 */
+	@Select(value = """
+			with changed as (
+				update posts set dish_name = #{dishName}, body = #{body}, updated_at = now()
+				where id = #{id} and user_id = #{userId}
+				returning id, user_id, dish_name, body, created_at
+			)
+			select c.id, u.name, c.dish_name, c.body, c.created_at, true as mine
+			from changed c
+			join users u on u.id = c.user_id
+			""", affectData = true)
+	Row update(long id, long userId, String dishName, String body);
+
+	@Select("select exists (select 1 from posts where id = #{id})")
+	boolean exists(long id);
+
 	/** before より番号の小さい投稿を、新しい順に。mine は、見ている人（viewerId）の投稿かどうか。 */
 	@Select("""
 			select p.id, u.name, p.dish_name, p.body, p.created_at, p.user_id = #{viewerId} as mine

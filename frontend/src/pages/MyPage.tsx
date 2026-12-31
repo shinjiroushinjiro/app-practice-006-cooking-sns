@@ -6,8 +6,10 @@ import { PostList } from '../components/PostList.tsx'
 import { usePostList } from '../components/usePostList.ts'
 
 type Props = {
-  /** 掲載して戻ってきた時は true。「掲載しました」を出す */
-  posted: boolean
+  /** 掲載や保存をして戻ってきた時の知らせ。無い時は null */
+  notice: string | null
+  /** 投稿の「直す」を押した時 */
+  onEdit: (id: number) => void
   /** 投稿が 0 件の時の「写真を載せる」を押した時 */
   onCompose: () => void
   onBack: () => void
@@ -17,7 +19,7 @@ type Props = {
 }
 
 /** 自分のページ。自分の投稿と、ログアウト */
-export function MyPage({ posted, onCompose, onBack, onExpired, onLoggedOut }: Props) {
+export function MyPage({ notice, onEdit, onCompose, onBack, onExpired, onLoggedOut }: Props) {
   const [tab, setTab] = useState<'mine' | 'saved'>('mine')
   const [name, setName] = useState('')
   const [editPressed, setEditPressed] = useState(false)
@@ -56,7 +58,7 @@ export function MyPage({ posted, onCompose, onBack, onExpired, onLoggedOut }: Pr
         </div>
         {editPressed && (
           <p className="my-note" role="status">
-            「直す」は開発中です
+            名前と一言の「直す」は開発中です
           </p>
         )}
         <div className="my-tabs">
@@ -77,12 +79,12 @@ export function MyPage({ posted, onCompose, onBack, onExpired, onLoggedOut }: Pr
         </p>
       ) : (
         <>
-          {posted && (
+          {notice && (
             <p className="card card-posted" role="status">
-              掲載しました
+              {notice}
             </p>
           )}
-          <PostList {...list} />
+          <PostList {...list} onEdit={onEdit} />
           {list.state === 'ready' && list.posts.length === 0 && (
             <div className="my-compose">
               <button type="button" className="compose-open" onClick={onCompose}>

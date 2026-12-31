@@ -53,6 +53,16 @@ class PostService {
 		}
 	}
 
+	/** 本人の投稿の時だけ直す。直せなかった時は null。 */
+	Post update(long id, long userId, PostRequest request) {
+		Row row = this.posts.update(id, userId, request.dishName(), request.body());
+		return (row == null) ? null : withImages(List.of(row)).getFirst();
+	}
+
+	boolean exists(long id) {
+		return this.posts.exists(id);
+	}
+
 	List<Post> findBefore(long viewerId, long before, int limit) {
 		return withImages(this.posts.findBefore(viewerId, before, limit));
 	}
