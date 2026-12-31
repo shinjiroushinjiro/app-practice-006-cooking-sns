@@ -643,7 +643,8 @@ button.card-author {
 .photo-missing {
   display: block;
   width: 100%;
-  height: 250px;
+  /* どの幅のスマホでも同じ形。スマホの横向きの写真が、ほぼ全部見える */
+  aspect-ratio: 4 / 3;
   object-fit: cover;
 }
 
