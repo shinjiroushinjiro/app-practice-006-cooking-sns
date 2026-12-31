@@ -1,3 +1,5 @@
+import { Avatar } from './Avatar.tsx'
+
 /** 投稿やコメントを書いた人 */
 export type Author = {
   authorId: number
@@ -16,7 +18,7 @@ type Props = {
 export function AuthorName({ author, onOpen }: Props) {
   const content = (
     <>
-      <span className="avatar" aria-hidden="true" />
+      <Avatar userId={author.authorId} />
       <span className="card-name">{author.authorName}</span>
     </>
   )

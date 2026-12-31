@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { getPosts, type PageResult } from '../api/posts.ts'
 import { getMe, type MeResult, type Profile } from '../api/users.ts'
+import { Avatar } from '../components/Avatar.tsx'
 import { Button } from '../components/Button.tsx'
 import { LogoutButton } from '../components/LogoutButton.tsx'
 import { PostActions } from '../components/PostActions.tsx'
@@ -82,7 +83,7 @@ export function MyPage(props: Props) {
         <div className="my-who">
           {/* アイコンや名前を押しても開く。読み上げとキーボードには、右の「直す」だけを案内する */}
           <div className="my-touch" onClick={onEditProfile}>
-            <span className="avatar" aria-hidden="true" />
+            <Avatar userId={profile?.id} />
             <div className="my-text">
               <p className="my-name">{profile?.name}</p>
               {profile && <p className="my-bio">{profile.bio || '一言はまだありません'}</p>}

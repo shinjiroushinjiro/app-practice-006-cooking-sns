@@ -1,4 +1,4 @@
-import { authFetch } from './session.ts'
+import { authFetch, renewAccessToken } from './session.ts'
 
 /** 会員のだれにでも見せる分 */
 export type Profile = {
@@ -24,6 +24,18 @@ export type SaveProfileResult = 'saved' | 'refused' | 'logged_out' | 'failed'
 export async function getMe(): Promise<MeResult> {
   const result = await readProfile('/api/me')
   return result.status === 'not_found' ? { status: 'failed' } : result
+}
+
+/**
+ * access token を出し直してから、自分のことを読む。大きい写真を送る前に呼ぶ。
+ * 出し直すと、別の画面で入り直した人に替わることがあるので、その後で読んで確かめる
+ */
+export async function getMeRenewed(): Promise<MeResult> {
+  try {
+    return (await renewAccessToken()) === 'logged_out' ? { status: 'logged_out' } : getMe()
+  } catch {
+    return { status: 'failed' }
+  }
 }
 
 export async function getProfile(id: number): Promise<ProfileResult> {

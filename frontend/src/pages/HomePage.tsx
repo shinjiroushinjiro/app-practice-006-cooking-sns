@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { getPosts } from '../api/posts.ts'
-import { getMe, type MeResult } from '../api/users.ts'
+import { getMe, type MeResult, type Profile } from '../api/users.ts'
 import type { Author } from '../components/AuthorName.tsx'
+import { Avatar } from '../components/Avatar.tsx'
 import { PostList } from '../components/PostList.tsx'
 import { usePostList } from '../components/usePostList.ts'
 
@@ -30,12 +31,13 @@ const sampleNotices = [
 /** みんなの一覧 */
 export function HomePage({ posted, onCompose, onMyPage, onOpen, onAuthor, onExpired }: Props) {
   const [tab, setTab] = useState<'all' | 'notice'>('all')
-  const [name, setName] = useState('')
+  const [me, setMe] = useState<Profile | null>(null)
+  const name = me?.name ?? ''
   const list = usePostList(getPosts, onExpired)
 
   function applyMe(result: MeResult) {
     if (result.status === 'ok') {
-      setName(result.profile.name)
+      setMe(result.profile)
     }
   }
 
@@ -46,7 +48,7 @@ export function HomePage({ posted, onCompose, onMyPage, onOpen, onAuthor, onExpi
 
   function load() {
     list.load()
-    if (name === '') {
+    if (me === null) {
       getMe().then(applyMe)
     }
   }
@@ -63,7 +65,7 @@ export function HomePage({ posted, onCompose, onMyPage, onOpen, onAuthor, onExpi
           </button>
         </div>
         <button type="button" className="me" onClick={onMyPage}>
-          <span className="avatar" aria-hidden="true" />
+          <Avatar userId={me?.id} />
           {[...name].slice(0, 3).join('')}
           {/* 見えている名前も読み上げに入れる（声で押す人が、見えている文字で呼べるように） */}
           <span className="visually-hidden">{name && '、'}自分のページ</span>

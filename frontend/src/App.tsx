@@ -2,6 +2,7 @@ import { createContext, use, useEffect, useLayoutEffect, useState } from 'react'
 import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { refresh, type RefreshResult } from './api/auth.ts'
+import { forgetIcons } from './api/icons.ts'
 import { setAccessToken } from './api/session.ts'
 import type { Author } from './components/AuthorName.tsx'
 import { forgetLists, removeKept, spreadStamp, updateKept } from './components/keptLists.ts'
@@ -305,6 +306,7 @@ function App() {
     setAccessToken(token)
     // 別の人が入り直した時に、前の人の一覧を見せない
     forgetLists()
+    forgetIcons()
     setEntered((count) => count + 1)
     setExpired(null)
     setAuth('in')
