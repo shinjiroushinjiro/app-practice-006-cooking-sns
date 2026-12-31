@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router/dom'
 import { refresh, type RefreshResult } from './api/auth.ts'
 import { forgetIcons } from './api/icons.ts'
 import { setAccessToken } from './api/session.ts'
+import type { Profile } from './api/users.ts'
 import type { Author } from './components/AuthorName.tsx'
 import { forgetLists, removeKept, spreadStamp, updateKept } from './components/keptLists.ts'
 import { ComposePage } from './pages/ComposePage.tsx'
@@ -102,8 +103,20 @@ function Home() {
   const { done, expire, setDone } = use(SessionContext)
   const navigate = useNavigate()
   const openAuthor = useOpenAuthor('list')
+  const { key, search } = useLocation()
+  const [me, setMe] = useState<Profile | null>(null)
   return (
     <HomePage
+      // 探すたびに、始めから読み直す
+      key={key}
+      // 探す言葉は URL に入れる。詳細から戻った時も、同じ結果を見せるため
+      word={(new URLSearchParams(search).get('q') ?? '').trim()}
+      onSearch={(word) => {
+        setDone(null)
+        navigate(word ? `/?${new URLSearchParams({ q: word })}` : '/')
+      }}
+      me={me}
+      onMe={setMe}
       posted={done === 'posted'}
       onCompose={(newestId) => navigate('/posts/new', { state: { newestId } })}
       onMyPage={() => {
@@ -183,7 +196,8 @@ function useClose(first = '/') {
 
 function Compose() {
   const { expired, expire, setDone } = use(SessionContext)
-  const location = useLocation()
+  const newestId: number | undefined = useLocation().state?.newestId
+  const navigate = useNavigate()
   const close = useClose()
 
   // 前の「掲載しました」は、この画面を開いたら消す（「やめる」で戻った時に出さない）
@@ -193,11 +207,13 @@ function Compose() {
 
   return (
     <ComposePage
-      newestId={location.state?.newestId ?? 0}
+      newestId={newestId}
       expired={expired !== null}
       onPosted={() => {
         setDone('posted')
-        close()
+        // 探した結果に戻ると、載せた投稿が見えないので、全部の一覧を開く
+        if (newestId === undefined) navigate('/', { replace: true })
+        else close()
       }}
       onClose={close}
       onExpired={() => expire('writing')}

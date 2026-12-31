@@ -64,6 +64,23 @@ public interface PostMapper {
 			""")
 	List<Row> findBefore(long viewerId, long before, int limit);
 
+	/**
+	 * 料理名か感想に word が入っている投稿だけを、同じ順に。大文字と小文字、全角と半角は同じとみなす。
+	 * like を使わないので、「%」や「_」も、ただの文字として探す。
+	 */
+	@Select("""
+			select p.id, p.user_id, u.name, p.dish_name, p.body, p.created_at, p.user_id = #{viewerId} as mine
+			from posts p
+			join users u on u.id = p.user_id
+			cross join lower(normalize(#{word}, NFKC)) as w(word)
+			where p.id < #{before}
+			and (position(w.word in lower(normalize(p.dish_name, NFKC))) > 0
+				or position(w.word in lower(normalize(p.body, NFKC))) > 0)
+			order by p.id desc
+			limit #{limit}
+			""")
+	List<Row> findByWordBefore(long viewerId, String word, long before, int limit);
+
 	/** authorId の人の投稿だけを、同じ順に。 */
 	@Select("""
 			select p.id, p.user_id, u.name, p.dish_name, p.body, p.created_at, p.user_id = #{viewerId} as mine

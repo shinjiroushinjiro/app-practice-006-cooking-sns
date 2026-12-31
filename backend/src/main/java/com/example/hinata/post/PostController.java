@@ -41,6 +41,9 @@ public class PostController {
 
 	private static final int MAX_PHOTOS = 4;
 
+	/** 探す言葉の文字数の上限（料理名と同じ）。絵文字 1 つは 1 文字。 */
+	private static final int MAX_WORD = 50;
+
 	private final PostService posts;
 
 	private final PhotoConverter converter;
@@ -105,10 +108,23 @@ public class PostController {
 		return detail;
 	}
 
-	/** 新しい順に 10 件。続きは、最後に受け取った投稿の番号を before に入れて頼む。 */
+	/**
+	 * 新しい順に 10 件。続きは、最後に受け取った投稿の番号を before に入れて頼む。
+	 * q（探す言葉）があれば、料理名か感想に入っている投稿だけ。空や空白だけなら、全部。
+	 */
 	@GetMapping("/api/posts")
-	Page list(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) Long before) {
-		return page(posts.findBefore(userId(jwt), orNewest(before), PAGE_SIZE + 1));
+	Page list(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) Long before,
+			@RequestParam(defaultValue = "") String q) {
+		String word = q.strip();
+		if (word.isEmpty()) {
+			return page(posts.findBefore(userId(jwt), orNewest(before), PAGE_SIZE + 1));
+		}
+		// 番号 0 の文字は、DB に渡すと失敗する
+		if (word.codePointCount(0, word.length()) > MAX_WORD || word.indexOf('\0') >= 0) {
+			logRefused("q");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+		}
+		return page(posts.findByWordBefore(userId(jwt), word, orNewest(before), PAGE_SIZE + 1));
 	}
 
 	/** id の人の投稿だけ。形と読み方は上と同じ。いない人なら空の一覧。 */
