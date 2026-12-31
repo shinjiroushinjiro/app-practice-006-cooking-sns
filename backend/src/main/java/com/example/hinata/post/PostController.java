@@ -18,6 +18,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -55,8 +56,22 @@ public class PostController {
 	/** 新しい順に 10 件。続きは、最後に受け取った投稿の番号を before に入れて頼む。 */
 	@GetMapping("/api/posts")
 	Page list(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) Long before) {
-		// 続きがあるかを知るために、1 件多く読む
-		List<Post> found = posts.findBefore(userId(jwt), (before == null) ? Long.MAX_VALUE : before, PAGE_SIZE + 1);
+		return page(posts.findBefore(userId(jwt), orNewest(before), PAGE_SIZE + 1));
+	}
+
+	/** id の人の投稿だけ。形と読み方は上と同じ。いない人なら空の一覧。 */
+	@GetMapping("/api/users/{id}/posts")
+	Page listByAuthor(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+			@RequestParam(required = false) Long before) {
+		return page(posts.findByAuthorBefore(userId(jwt), id, orNewest(before), PAGE_SIZE + 1));
+	}
+
+	private static long orNewest(Long before) {
+		return (before == null) ? Long.MAX_VALUE : before;
+	}
+
+	/** 続きがあるかを知るために、1 件多く読んだ物を受け取る。 */
+	private static Page page(List<Post> found) {
 		boolean hasMore = found.size() > PAGE_SIZE;
 		return new Page(hasMore ? found.subList(0, PAGE_SIZE) : found, hasMore);
 	}

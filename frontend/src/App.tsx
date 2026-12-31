@@ -7,6 +7,7 @@ import { ComposePage } from './pages/ComposePage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { LoadingPage } from './pages/LoadingPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
+import { MyPage } from './pages/MyPage.tsx'
 import { RegisterPage } from './pages/RegisterPage.tsx'
 
 type Auth = 'loading' | 'unreachable' | 'in' | 'out'
@@ -21,6 +22,8 @@ const expiredTexts = {
 
 type Session = {
   auth: Auth
+  /** ログインした回数。ログインし直したことが分かる */
+  entered: number
   /** 使っている途中でログインが切れた。切れていない時は null */
   expired: Expired | null
   /** 掲載して一覧に戻ってきた */
@@ -71,36 +74,66 @@ function Register() {
 }
 
 function Home() {
-  const { posted, expire, leave } = use(SessionContext)
+  const { posted, expire, setPosted } = use(SessionContext)
   const navigate = useNavigate()
   return (
     <HomePage
       posted={posted}
       onCompose={(newestId) => navigate('/posts/new', { state: { newestId } })}
+      onMyPage={() => {
+        // 前の「掲載しました」を、自分のページに持ち込まない
+        setPosted(false)
+        navigate('/me')
+      }}
+      onExpired={() => expire('reading')}
+    />
+  )
+}
+
+function My() {
+  const { entered, posted, expire, leave, setPosted } = use(SessionContext)
+  const navigate = useNavigate()
+  const close = useClose()
+  return (
+    <MyPage
+      // ログインし直したら読み直す（別の人が入り直した時に、前の人の投稿を残さない）
+      key={entered}
+      posted={posted}
+      // この画面から載せるのは、自分の投稿が 0 件の時だけ
+      onCompose={() => navigate('/posts/new', { state: { newestId: 0 } })}
+      onBack={() => {
+        setPosted(false)
+        close()
+      }}
       onExpired={() => expire('reading')}
       onLoggedOut={leave}
     />
   )
 }
 
-function Compose() {
-  const { expired, expire, setPosted } = use(SessionContext)
+/** 前の画面へ戻る */
+function useClose() {
   const navigate = useNavigate()
-  const location = useLocation()
-
-  // 前の「掲載しました」は、この画面を開いたら消す（「やめる」で戻った時に出さない）
-  useEffect(() => {
-    setPosted(false)
-  }, [setPosted])
-
-  function close() {
+  const { key } = useLocation()
+  return () => {
     // このアプリで最初に開いた画面なら、戻る先が無いので一覧に置き換える
-    if (location.key === 'default') {
+    if (key === 'default') {
       navigate('/', { replace: true })
     } else {
       navigate(-1)
     }
   }
+}
+
+function Compose() {
+  const { expired, expire, setPosted } = use(SessionContext)
+  const location = useLocation()
+  const close = useClose()
+
+  // 前の「掲載しました」は、この画面を開いたら消す（「やめる」で戻った時に出さない）
+  useEffect(() => {
+    setPosted(false)
+  }, [setPosted])
 
   return (
     <ComposePage
@@ -122,6 +155,7 @@ const router = createBrowserRouter([
     element: <Gate />,
     children: [
       { path: '/', element: <Home /> },
+      { path: '/me', element: <My /> },
       { path: '/posts/new', element: <Compose /> },
       { path: '/login', element: <Login /> },
       { path: '/register', element: <Register /> },
@@ -135,9 +169,11 @@ function App() {
   // 使っている途中でログインが切れた。今の画面は残したまま、ログインの欄を出す
   const [expired, setExpired] = useState<Expired | null>(null)
   const [posted, setPosted] = useState(false)
+  const [entered, setEntered] = useState(0)
 
   function enter(token: string) {
     setAccessToken(token)
+    setEntered((count) => count + 1)
     setExpired(null)
     setAuth('in')
   }
@@ -173,6 +209,7 @@ function App() {
 
   const session: Session = {
     auth,
+    entered,
     expired,
     posted,
     enter,

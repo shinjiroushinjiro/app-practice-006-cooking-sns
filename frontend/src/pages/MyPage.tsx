@@ -1,0 +1,99 @@
+import { useRef, useState } from 'react'
+import { getMe, getPosts, type PageResult } from '../api/posts.ts'
+import { Button } from '../components/Button.tsx'
+import { LogoutButton } from '../components/LogoutButton.tsx'
+import { PostList } from '../components/PostList.tsx'
+import { usePostList } from '../components/usePostList.ts'
+
+type Props = {
+  /** 掲載して戻ってきた時は true。「掲載しました」を出す */
+  posted: boolean
+  /** 投稿が 0 件の時の「写真を載せる」を押した時 */
+  onCompose: () => void
+  onBack: () => void
+  /** ログインが切れた時 */
+  onExpired: () => void
+  onLoggedOut: () => void
+}
+
+/** 自分のページ。自分の投稿と、ログアウト */
+export function MyPage({ posted, onCompose, onBack, onExpired, onLoggedOut }: Props) {
+  const [tab, setTab] = useState<'mine' | 'saved'>('mine')
+  const [name, setName] = useState('')
+  const [editPressed, setEditPressed] = useState(false)
+  const myId = useRef<number | null>(null)
+  const list = usePostList(readPage, onExpired)
+
+  /** 自分の番号が分かってから、その番号の人の投稿を読む */
+  async function readPage(before?: number): Promise<PageResult> {
+    if (myId.current === null) {
+      const result = await getMe()
+      if (result.status !== 'ok') {
+        return result
+      }
+      myId.current = result.me.id
+      setName(result.me.name)
+    }
+    return getPosts(before, myId.current)
+  }
+
+  return (
+    <main className="home">
+      <h1 className="visually-hidden">自分のページ</h1>
+      <div className="my-head">
+        <button type="button" className="my-back" onClick={onBack}>
+          <span aria-hidden="true">‹ </span>一覧に戻る
+        </button>
+        <div className="my-who">
+          <span className="avatar" aria-hidden="true" />
+          <div className="my-text">
+            <p className="my-name">{name}</p>
+            <p>一言は開発中です</p>
+          </div>
+          <Button aria-label="名前と一言を直す" onClick={() => setEditPressed(true)}>
+            直す
+          </Button>
+        </div>
+        {editPressed && (
+          <p className="my-note" role="status">
+            「直す」は開発中です
+          </p>
+        )}
+        <div className="my-tabs">
+          <div className="tabs">
+            <button type="button" aria-pressed={tab === 'mine'} onClick={() => setTab('mine')}>
+              自分の投稿
+            </button>
+            <button type="button" aria-pressed={tab === 'saved'} onClick={() => setTab('saved')}>
+              保存した料理
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {tab === 'saved' ? (
+        <p className="home-note" role="status">
+          保存した料理は開発中です
+        </p>
+      ) : (
+        <>
+          {posted && (
+            <p className="card card-posted" role="status">
+              掲載しました
+            </p>
+          )}
+          <PostList {...list} />
+          {list.state === 'ready' && list.posts.length === 0 && (
+            <div className="my-compose">
+              <button type="button" className="compose-open" onClick={onCompose}>
+                写真を載せる
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      <LogoutButton onLoggedOut={onLoggedOut} />
+    </main>
+  )
+}

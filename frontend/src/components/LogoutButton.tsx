@@ -3,7 +3,7 @@ import { logout } from '../api/auth.ts'
 import { Button } from './Button.tsx'
 import { ConfirmDialog } from './ConfirmDialog.tsx'
 
-/** 確認付きのログアウト。自分のページを作る時に、そこへ移す。 */
+/** 確認付きのログアウト。自分のページの一番下に置く。 */
 export function LogoutButton({ onLoggedOut }: { onLoggedOut: () => void }) {
   const [confirming, setConfirming] = useState(false)
   const [sending, setSending] = useState(false)

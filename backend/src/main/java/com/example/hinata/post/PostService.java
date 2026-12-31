@@ -53,9 +53,17 @@ class PostService {
 		}
 	}
 
-	/** 写真の番号は、投稿が何件でも 1 回の問い合わせで読む。 */
 	List<Post> findBefore(long viewerId, long before, int limit) {
-		List<Row> rows = this.posts.findBefore(viewerId, before, limit);
+		return withImages(this.posts.findBefore(viewerId, before, limit));
+	}
+
+	/** authorId の人の投稿だけ。 */
+	List<Post> findByAuthorBefore(long viewerId, long authorId, long before, int limit) {
+		return withImages(this.posts.findByAuthorBefore(viewerId, authorId, before, limit));
+	}
+
+	/** 写真の番号は、投稿が何件でも 1 回の問い合わせで読む。 */
+	private List<Post> withImages(List<Row> rows) {
 		if (rows.isEmpty()) {
 			return List.of();
 		}

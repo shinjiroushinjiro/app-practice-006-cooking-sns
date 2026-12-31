@@ -24,13 +24,19 @@ export type PageResult =
   | { status: 'logged_out' }
   | { status: 'failed' }
 
+export type MeResult =
+  | { status: 'ok'; me: { id: number; name: string } }
+  | { status: 'logged_out' }
+  | { status: 'failed' }
+
 /** created は投稿できた。unknown は、載ったかどうかが分からない（通信が切れた、サーバーの失敗） */
 export type CreateResult = 'created' | 'refused' | 'logged_out' | 'unknown'
 
-/** 新しい順に 10 件。before を付けると、その番号より古い投稿 */
-export async function getPosts(before?: number): Promise<PageResult> {
+/** 新しい順に 10 件。before を付けるとその番号より古い投稿、authorId を付けるとその人の投稿だけ */
+export async function getPosts(before?: number, authorId?: number): Promise<PageResult> {
   try {
-    const response = await authFetch(before === undefined ? '/api/posts' : `/api/posts?before=${before}`)
+    const path = authorId === undefined ? '/api/posts' : `/api/users/${authorId}/posts`
+    const response = await authFetch(before === undefined ? path : `${path}?before=${before}`)
     if (response === 'logged_out') {
       return { status: 'logged_out' }
     }
@@ -81,16 +87,19 @@ export async function getImage(id: number): Promise<Blob | null> {
   }
 }
 
-/** 右上に出す自分の名前。読めない時は null */
-export async function getMyName(): Promise<string | null> {
+/** 自分の番号と名前 */
+export async function getMe(): Promise<MeResult> {
   try {
     const response = await authFetch('/api/me')
-    if (response === 'logged_out' || response.status !== 200) {
-      return null
+    if (response === 'logged_out') {
+      return { status: 'logged_out' }
     }
-    const { name } = await response.json()
-    return name
+    if (response.status !== 200) {
+      return { status: 'failed' }
+    }
+    const { id, name } = await response.json()
+    return { status: 'ok', me: { id, name } }
   } catch {
-    return null
+    return { status: 'failed' }
   }
 }
