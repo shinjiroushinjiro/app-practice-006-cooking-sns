@@ -120,6 +120,74 @@ Test-Hook $q $onBranch block $create
 Test-Hook $q $withRecord pass "cd '$onBranch' && $create"
 Test-Hook $q $onBranch block '' 'not json'
 
+$d = 'block-unmerged-branch-delete.ps1'
+# merged はマージ済み、same はコミットを足していない、open はマージ前、extra はマージの後にコミットを足した枝
+$del = Join-Path $base 'delete'
+git init -q -b main $del
+$git = @('-C', $del, '-c', 'user.name=kakuu', '-c', 'user.email=kakuu@example.invalid')
+git @git commit -q --allow-empty -m first
+git @git branch same
+git @git switch -q -c merged
+git @git commit -q --allow-empty -m merged
+git @git branch extra
+git @git switch -q main
+git @git merge -q --no-ff -m merge merged
+git @git update-ref refs/remotes/origin/main HEAD
+git @git switch -q extra
+git @git commit -q --allow-empty -m extra
+git @git switch -q -c feature/open main
+git @git commit -q --allow-empty -m open
+git @git switch -q main
+[void](New-Item -ItemType Directory -Force (Join-Path $del 'sub'))
+Test-Hook $d $del pass 'git branch -d merged'
+Test-Hook $d $del pass 'git branch -d same'
+Test-Hook $d $del block 'git branch -d feature/open'
+Test-Hook $d $del block 'git branch -d extra'
+# 消す指定の、いろいろな書き方
+Test-Hook $d $del block 'git branch -D feature/open'
+Test-Hook $d $del block 'git branch --delete --force feature/open'
+Test-Hook $d $del block 'git branch --del feature/open'
+Test-Hook $d $del block 'git branch -qD feature/open'
+Test-Hook $d $del block 'git branch feature/open -D'
+Test-Hook $d $del block 'git branch -D -- feature/open'
+Test-Hook $d $del block 'git.exe branch -D "feature/open"'
+Test-Hook $d $del block 'git -c color.ui=false branch -D feature/open'
+Test-Hook $d $del block 'git branch -D feature/open 2>&1'
+Test-Hook $d $del pass 'git branch -d merged > out.txt'
+# 複数の枝は、1 つでもマージ前なら止める
+Test-Hook $d $del block 'git branch -d merged feature/open'
+Test-Hook $d $del pass 'git branch -d merged same'
+# ほかの命令とつないだ時
+Test-Hook $d $del block 'gh pr view 1 --json state && git branch -d feature/open'
+Test-Hook $d $del block 'if ($?) { git branch -d feature/open }'
+Test-Hook $d $del block "git switch main`ngit branch -d feature/open"
+# 名前を読み取れない時は止める
+Test-Hook $d $del block 'git branch -D $b'
+Test-Hook $d $del block 'git branch -D $(git branch --show-current)'
+Test-Hook $d $del block 'git branch -D @{-1}'
+Test-Hook $d $del block 'git branch -D -'
+# 消さない命令、無い枝、GitHub 側の枝、文章の中の命令は対象外
+Test-Hook $d $del pass 'git branch -a'
+Test-Hook $d $del pass 'git branch feature/new-d'
+Test-Hook $d $del pass 'git branch -d no-such-branch'
+Test-Hook $d $del pass 'git branch -dr origin/feature/open'
+Test-Hook $d $del pass 'git push origin --delete feature/open'
+Test-Hook $d $del pass 'git commit -m "git branch -D feature/open を止める"'
+Test-Hook $d $del pass 'npm run lint'
+# 場所を移った時・指定した時は、その場所の枝を調べる。別のリポジトリは対象外
+Test-Hook $d (Join-Path $del 'sub') block 'git branch -D feature/open'
+Test-Hook $d $del block 'cd sub && git branch -D feature/open'
+Test-Hook $d $del block 'git -C sub branch -D feature/open'
+$delTree = Join-Path $base 'delete-tree'
+git -C $del worktree add -q --detach $delTree main
+Test-Hook $d $del block "git -C '$delTree' branch -D feature/open"
+Test-Hook $d $onBranch pass "cd '$del' && git branch -D feature/open"
+Test-Hook $d $onBranch pass "git -C '$del' branch -D feature/open"
+# origin/main が無くて調べられない時は止める
+git @git update-ref -d refs/remotes/origin/main
+Test-Hook $d $del block 'git branch -d merged'
+Test-Hook $d $del block '' 'not json'
+
 Remove-Item -LiteralPath $base -Recurse -Force
 "失敗: $script:failed 件"
 if ($script:failed -gt 0) { exit 1 }

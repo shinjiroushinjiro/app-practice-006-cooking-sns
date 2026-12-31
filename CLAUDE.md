@@ -55,7 +55,7 @@
 3. **コミット**: メッセージは日本語。ブランチを作るコマンドと commit のコマンドは分ける。
 4. **PR**: プッシュして `gh pr create`。本文に `Closes #<番号>`。
 5. **マージはユーザー**: CI が緑になったのを確かめてから、PR の URL を伝えて待つ。
-6. **片付け**: `gh pr view <番号> --json state` で MERGED を確かめてから、`git switch main` → `git pull` → `git fetch --prune` → `git branch -d <ブランチ名>`。
+6. **片付け**: `gh pr view <番号> --json state` で MERGED を確かめてから、`git switch main` → `git pull` → `git fetch --prune`。その後、**別のコマンドで** `git branch -d <ブランチ名>`（つなぐと、マージ済みでもフックが止める）。
 
 - Issue と作業の枝の作成、枝へのコミット・プッシュ・PR の作成、マージ済みを確かめた後の枝の削除は、許可を聞かずに進めてよい（2026-12-29 にユーザーが指定。Issue と枝の作成は 2026-12-30 に足した。中身はユーザーが PR で確かめる）。前の確認（秘密・個人情報）は省かず、終わったら報告する。
 - マージ後の直しは、新しい Issue と枝で行う。PR を重ねる時は、先の PR のマージを待つ。
@@ -63,6 +63,7 @@
 
 ## 仕組みで守っていること
 - 強制プッシュと、決まったポート以外での起動は、`.claude/settings.json` と `.claude/hooks/` で止まる。main への直接の操作、ユーザーフォルダーの場所の混入、コミット・プッシュ・PR の作成をつなげた命令は、全アプリ共通のフック（`~/.claude/hooks/`）で止まる。main は GitHub のルールセットでも守る。フックは全部の書き方を止められるわけではない。
+- マージが済んでいない手元の枝の削除（`git branch -d`・`-D`）は、`.claude/hooks/block-unmerged-branch-delete.ps1` で止まる（2026-12-31 から、このアプリだけで試す）。「Squash and merge」の枝は、マージ済みでも止まる。GitHub 側の枝の削除は止めない。
 - フックを直したら `.claude/hooks/test-hooks.ps1` を動かす。
 - ファイルの削除は、毎回確認が出る。頼まれたものだけを、対象を見てから消す。`node` や `python` の中から消す方法は止められないので使わない。
 
