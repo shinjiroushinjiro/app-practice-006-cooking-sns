@@ -156,6 +156,7 @@ body:has(.home) {
   display: flex;
   flex: 1;
   height: 44px;
+  border: 1px solid var(--field-line);
   border-radius: 14px;
   background: #fff;
 }
@@ -461,7 +462,8 @@ button.card-author {
 .find input,
 .find button {
   height: 44px;
-  border: 1px solid var(--button-line);
+  /* 投稿の枠と、色と太さをそろえる */
+  border: 1px solid var(--field-line);
   border-radius: 12px;
   background: #fff;
 }
@@ -470,13 +472,12 @@ button.card-author {
   flex: 1;
   min-width: 0;
   padding: 0 12px;
-  border: 2px solid var(--field-line);
   /* iPhone の Safari が付ける丸い形を消す */
   appearance: none;
 }
 
 .find input[aria-invalid='true'] {
-  border-color: var(--red);
+  border: 2px solid var(--red);
 }
 
 .find button {
