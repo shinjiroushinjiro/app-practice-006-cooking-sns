@@ -294,8 +294,8 @@ class PhotoTests extends PostApiTestSupport {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "abc", "1.5", "photo.jpg", "%2e%2e%2fapp.log" })
-	void 写真の番号が数字でない時は断る(String id) throws Exception {
+	@ValueSource(strings = { "abc", "1.5", "photo.jpg", "%2e%2e%2fapp.log", "9223372036854775808" })
+	void 写真の番号が数字でない時や桁あふれの時は断る(String id) throws Exception {
 		assertThat(get(IMAGES + id, bearer(hana)).statusCode()).isIn(400, 404);
 	}
 

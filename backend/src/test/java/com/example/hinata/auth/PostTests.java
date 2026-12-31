@@ -143,6 +143,14 @@ class PostTests extends PostApiTestSupport {
 		assertInputRefused(DISH, blank);
 	}
 
+	/** 番号は code point。幅の無い空白・単語をつなぐ印・BOM・右から左へ書く印。 */
+	@ParameterizedTest
+	@ValueSource(ints = { 0x200B, 0x2060, 0xFEFF, 0x202E })
+	void 見えない文字だけなら断る(int codePoint) throws Exception {
+		assertInputRefused(Character.toString(codePoint), BODY);
+		assertInputRefused(DISH, Character.toString(codePoint));
+	}
+
 	@Test
 	void 感想は改行とタブを入れられ改行はLFにそろえて残る() throws Exception {
 		// ブラウザーは、改行を CRLF にして送る
@@ -319,6 +327,24 @@ class PostTests extends PostApiTestSupport {
 	@ValueSource(strings = { "abc", "1a", "1.5", "1%20or%201=1" })
 	void beforeが数字でない時は断る(String before) throws Exception {
 		assertThat(get(POSTS + "?before=" + before, bearer(hana)).statusCode()).isEqualTo(400);
+	}
+
+	/** Java の long に入る一番大きい数より 1 大きい数と、一番小さい数より 1 小さい数。 */
+	@ParameterizedTest
+	@ValueSource(strings = { "9223372036854775808", "-9223372036854775809" })
+	void beforeが桁あふれの時は断る(String before) throws Exception {
+		assertThat(get(POSTS + "?before=" + before, bearer(hana)).statusCode()).isEqualTo(400);
+	}
+
+	@ParameterizedTest
+	@ValueSource(longs = { 0, -1, Long.MIN_VALUE })
+	void beforeが0や負の数の時は投稿があっても空の一覧を返す(long before) throws Exception {
+		insertPosts(1);
+
+		JsonNode page = page(hana, "?before=" + before);
+
+		assertThat(postsOf(page)).isEmpty();
+		assertThat(hasMore(page)).isFalse();
 	}
 
 	@Test
