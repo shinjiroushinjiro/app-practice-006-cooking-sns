@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getMe, getPosts, type MeResult } from '../api/posts.ts'
+import { keepList } from '../components/keptLists.ts'
 import { PostList } from '../components/PostList.tsx'
 import { usePostList } from '../components/usePostList.ts'
 
@@ -10,6 +11,8 @@ type Props = {
   onCompose: (newestId: number) => void
   /** 右上のアイコンか、自分の投稿の「直す・消すは自分のページで」を押した時 */
   onMyPage: () => void
+  /** 投稿の詳細を開く時 */
+  onOpen: (id: number) => void
   /** ログインが切れた時 */
   onExpired: () => void
 }
@@ -22,10 +25,10 @@ const sampleNotices = [
 ]
 
 /** みんなの一覧 */
-export function HomePage({ posted, onCompose, onMyPage, onExpired }: Props) {
+export function HomePage({ posted, onCompose, onMyPage, onOpen, onExpired }: Props) {
   const [tab, setTab] = useState<'all' | 'notice'>('all')
   const [name, setName] = useState('')
-  const list = usePostList(getPosts, onExpired)
+  const list = usePostList('all', getPosts, onExpired)
 
   function applyMe(result: MeResult) {
     if (result.status === 'ok') {
@@ -85,6 +88,10 @@ export function HomePage({ posted, onCompose, onMyPage, onExpired }: Props) {
             {...list}
             load={load}
             onExpired={onExpired}
+            onOpen={(post) => {
+              keepList('all', list.posts, list.hasMore, post.id)
+              onOpen(post.id)
+            }}
             // 押し間違いを防ぐため、直す・消すは、ここではできない
             foot={(post) =>
               post.mine && (

@@ -262,6 +262,55 @@ body:has(.home) {
   font-weight: 700;
 }
 
+/* 詳細を開くボタン。高さは、上のスタンプにそろえる */
+.card-open {
+  margin-top: 8px;
+}
+
+.card-open .button {
+  min-height: 44px;
+}
+
+/* 投稿の詳細 */
+.detail-head {
+  padding: 4px 16px;
+}
+
+.comments h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.comments h2:focus {
+  outline: none;
+}
+
+.comments ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comment {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--button-line);
+}
+
+.comment-body {
+  margin-top: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.comment-form {
+  padding: 0 16px 16px;
+}
+
+.comment-form .button-primary {
+  margin-top: 28px;
+}
+
 /* 押し間違えないように、「直す」と「消す」は離す */
 .card-actions {
   display: flex;
