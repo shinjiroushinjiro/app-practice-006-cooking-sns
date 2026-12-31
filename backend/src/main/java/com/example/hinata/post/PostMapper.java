@@ -44,6 +44,15 @@ public interface PostMapper {
 	@Select("select exists (select 1 from posts where id = #{id})")
 	boolean exists(long id);
 
+	/** 1 件だけ。無い時は null。 */
+	@Select("""
+			select p.id, u.name, p.dish_name, p.body, p.created_at, p.user_id = #{viewerId} as mine
+			from posts p
+			join users u on u.id = p.user_id
+			where p.id = #{id}
+			""")
+	Row find(long viewerId, long id);
+
 	/** before より番号の小さい投稿を、新しい順に。mine は、見ている人（viewerId）の投稿かどうか。 */
 	@Select("""
 			select p.id, u.name, p.dish_name, p.body, p.created_at, p.user_id = #{viewerId} as mine

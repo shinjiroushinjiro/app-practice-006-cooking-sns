@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { getMe, getPosts, type PageResult } from '../api/posts.ts'
+import { getMe, getPosts, type MeResult, type PageResult } from '../api/posts.ts'
 import { Button } from '../components/Button.tsx'
+import { keepList } from '../components/keptLists.ts'
 import { LogoutButton } from '../components/LogoutButton.tsx'
 import { PostActions } from '../components/PostActions.tsx'
 import { PostList } from '../components/PostList.tsx'
@@ -12,6 +13,8 @@ type Props = {
   notice: string | null
   /** 投稿の「直す」を押した時 */
   onEdit: (id: number) => void
+  /** 投稿の詳細を開く時 */
+  onOpen: (id: number) => void
   /** 投稿が 0 件の時の「写真を載せる」を押した時 */
   onCompose: () => void
   onBack: () => void
@@ -21,23 +24,39 @@ type Props = {
 }
 
 /** 自分のページ。自分の投稿と、ログアウト */
-export function MyPage({ notice, onEdit, onCompose, onBack, onExpired, onLoggedOut }: Props) {
+export function MyPage({ notice, onEdit, onOpen, onCompose, onBack, onExpired, onLoggedOut }: Props) {
   const [tab, setTab] = useState<'mine' | 'saved'>('mine')
   const [name, setName] = useState('')
   const [editPressed, setEditPressed] = useState(false)
   const [deletedIds, setDeletedIds] = useState<number[]>([])
   const myId = useRef<number | null>(null)
-  const list = usePostList(readPage, onExpired)
+  const list = usePostList('mine', readPage, onExpired)
+
+  // 詳細から戻った時は、投稿を読み直さないので、名前だけを読む
+  useEffect(() => {
+    if (list.state === 'ready') {
+      readMe()
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  async function readMe(): Promise<MeResult> {
+    const result = await getMe()
+    if (result.status === 'ok') {
+      myId.current = result.me.id
+      setName(result.me.name)
+    }
+    return result
+  }
 
   /** 自分の番号が分かってから、その番号の人の投稿を読む */
   async function readPage(before?: number): Promise<PageResult> {
     if (myId.current === null) {
-      const result = await getMe()
+      const result = await readMe()
       if (result.status !== 'ok') {
         return result
       }
-      myId.current = result.me.id
-      setName(result.me.name)
+      return getPosts(before, result.me.id)
     }
     return getPosts(before, myId.current)
   }
@@ -98,6 +117,12 @@ export function MyPage({ notice, onEdit, onCompose, onBack, onExpired, onLoggedO
             {...list}
             deletedIds={deletedIds}
             onExpired={onExpired}
+            onOpen={(post) => {
+              // 「消しました」の知らせは、戻った時には出さない
+              const shown = list.posts.filter((each) => !deletedIds.includes(each.id))
+              keepList('mine', shown, list.hasMore, post.id)
+              onOpen(post.id)
+            }}
             foot={(post) => (
               <PostActions
                 post={post}

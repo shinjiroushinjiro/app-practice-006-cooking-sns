@@ -1,3 +1,4 @@
+import { getDetail } from './comments.ts'
 import { authFetch, renewAccessToken } from './session.ts'
 import type { Stamp } from './stamps.ts'
 
@@ -12,6 +13,12 @@ export type Post = {
   imageIds: number[]
   /** いつも 3 種類。並ぶ順 */
   stamps: Stamp[]
+  commentCount: number
+}
+
+/** 1 種類のスタンプを差し替えた投稿 */
+export function withStamp(post: Post, stamp: Stamp): Post {
+  return { ...post, stamps: post.stamps.map((each) => (each.kind === stamp.kind ? stamp : each)) }
 }
 
 /** 写真を送る時は、遅い回線でも終わるように、長めに待つ */
@@ -86,17 +93,13 @@ export async function createPost(input: PostInput, photos: Blob[]): Promise<Crea
   }
 }
 
-/** 直すために、自分の投稿を 1 件読む。1 件だけの窓口はまだ無いので、一覧の「その番号まで」の先頭を使う */
+/** 直すために、自分の投稿を 1 件読む。他人の投稿は、見つからない時と同じにする */
 export async function getOwnPost(id: number): Promise<OwnPostResult> {
-  if (!Number.isSafeInteger(id)) {
-    return { status: 'not_found' }
+  const detail = await getDetail(id)
+  if (detail.status !== 'ok') {
+    return detail
   }
-  const page = await getPosts(id + 1)
-  if (page.status !== 'ok') {
-    return page
-  }
-  const post = page.posts[0]
-  return post?.id === id && post.mine ? { status: 'ok', post } : { status: 'not_found' }
+  return detail.post.mine ? { status: 'ok', post: detail.post } : { status: 'not_found' }
 }
 
 /** 料理名と感想を直す */

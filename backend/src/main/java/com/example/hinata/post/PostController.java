@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.example.hinata.comment.Comment;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -94,6 +95,16 @@ public class PostController {
 		return new ResponseStatusException(HttpStatus.FORBIDDEN);
 	}
 
+	/** 1 件と、そのコメント（古い順に全部）。 */
+	@GetMapping("/api/posts/{id}")
+	Detail detail(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+		Detail detail = posts.find(userId(jwt), id);
+		if (detail == null) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		}
+		return detail;
+	}
+
 	/** 新しい順に 10 件。続きは、最後に受け取った投稿の番号を before に入れて頼む。 */
 	@GetMapping("/api/posts")
 	Page list(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) Long before) {
@@ -163,6 +174,9 @@ public class PostController {
 	}
 
 	record Page(List<Post> posts, boolean hasMore) {
+	}
+
+	record Detail(Post post, List<Comment> comments) {
 	}
 
 }

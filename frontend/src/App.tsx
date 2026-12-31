@@ -1,9 +1,11 @@
-import { createContext, use, useEffect, useState } from 'react'
+import { createContext, use, useEffect, useLayoutEffect, useState } from 'react'
 import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { refresh, type RefreshResult } from './api/auth.ts'
 import { setAccessToken } from './api/session.ts'
+import { forgetList, removeKept, updateKept } from './components/keptLists.ts'
 import { ComposePage } from './pages/ComposePage.tsx'
+import { DetailPage } from './pages/DetailPage.tsx'
 import { EditPage } from './pages/EditPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { LoadingPage } from './pages/LoadingPage.tsx'
@@ -47,8 +49,8 @@ function Gate() {
   const { auth, retry } = use(SessionContext)
   const { pathname } = useLocation()
 
-  // 画面が変わったら、一番上から見せる
-  useEffect(() => {
+  // 画面が変わったら、一番上から見せる。詳細から戻った一覧が、この後で元の場所に動かす（useEffect より先に動く）
+  useLayoutEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
 
@@ -90,6 +92,10 @@ function Home() {
         setDone(null)
         navigate('/me')
       }}
+      onOpen={(id) => {
+        setDone(null)
+        navigate(`/posts/${id}`)
+      }}
       onExpired={() => expire('reading')}
     />
   )
@@ -105,6 +111,10 @@ function My() {
       key={entered}
       notice={done && doneTexts[done]}
       onEdit={(id) => navigate(`/posts/${id}/edit`)}
+      onOpen={(id) => {
+        setDone(null)
+        navigate(`/posts/${id}`)
+      }}
       // この画面から載せるのは、自分の投稿が 0 件の時だけ
       onCompose={() => navigate('/posts/new', { state: { newestId: 0 } })}
       onBack={() => {
@@ -179,6 +189,27 @@ function Edit() {
   )
 }
 
+function Detail() {
+  const { entered, expired, expire } = use(SessionContext)
+  const id = useParams().id
+  const close = useClose()
+  return (
+    <DetailPage
+      key={id}
+      postId={Number(id)}
+      entered={entered}
+      expired={expired !== null}
+      onChanged={updateKept}
+      onGone={() => removeKept(Number(id))}
+      onClose={close}
+      onExpired={expire}
+    />
+  )
+}
+
+// 「戻る」の時に、ブラウザーが後から画面を動かして、一覧の元の場所からずれないようにする
+history.scrollRestoration = 'manual'
+
 // 画面ごとの URL。ブラウザーの「戻る」が、アプリの前の画面に戻るようになる
 const router = createBrowserRouter([
   {
@@ -187,6 +218,7 @@ const router = createBrowserRouter([
       { path: '/', element: <Home /> },
       { path: '/me', element: <My /> },
       { path: '/posts/new', element: <Compose /> },
+      { path: '/posts/:id', element: <Detail /> },
       { path: '/posts/:id/edit', element: <Edit /> },
       { path: '/login', element: <Login /> },
       { path: '/register', element: <Register /> },
@@ -204,6 +236,8 @@ function App() {
 
   function enter(token: string) {
     setAccessToken(token)
+    // 別の人が入り直した時に、前の人の一覧を見せない
+    forgetList()
     setEntered((count) => count + 1)
     setExpired(null)
     setAuth('in')

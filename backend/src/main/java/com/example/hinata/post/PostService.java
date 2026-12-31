@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.example.hinata.comment.CommentService;
+import com.example.hinata.post.PostController.Detail;
 import com.example.hinata.post.PostMapper.Image;
 import com.example.hinata.post.PostMapper.Row;
 import com.example.hinata.stamp.Stamp;
@@ -28,12 +30,16 @@ class PostService {
 
 	private final StampService stamps;
 
+	private final CommentService comments;
+
 	private final TransactionTemplate transaction;
 
-	PostService(PostMapper posts, PhotoFolder folder, StampService stamps, TransactionTemplate transaction) {
+	PostService(PostMapper posts, PhotoFolder folder, StampService stamps, CommentService comments,
+			TransactionTemplate transaction) {
 		this.posts = posts;
 		this.folder = folder;
 		this.stamps = stamps;
+		this.comments = comments;
 		this.transaction = transaction;
 	}
 
@@ -51,7 +57,7 @@ class PostService {
 					written.add(name);
 					save(name, photo);
 				}
-				return Post.of(row, imageIds, Stamp.none());
+				return Post.of(row, imageIds, Stamp.none(), 0);
 			});
 		}
 		catch (RuntimeException ex) {
@@ -95,6 +101,13 @@ class PostService {
 		return this.posts.exists(id);
 	}
 
+	/** 1 件と、そのコメント。無い時は null。 */
+	Detail find(long viewerId, long id) {
+		Row row = this.posts.find(viewerId, id);
+		return (row == null) ? null
+				: new Detail(complete(viewerId, List.of(row)).getFirst(), this.comments.findByPost(viewerId, id));
+	}
+
 	List<Post> findBefore(long viewerId, long before, int limit) {
 		return complete(viewerId, this.posts.findBefore(viewerId, before, limit));
 	}
@@ -104,7 +117,7 @@ class PostService {
 		return complete(viewerId, this.posts.findByAuthorBefore(viewerId, authorId, before, limit));
 	}
 
-	/** 写真の番号とスタンプを足す。どちらも、投稿が何件でも 1 回の問い合わせで読む。 */
+	/** 写真の番号とスタンプとコメントの件数を足す。どれも、投稿が何件でも 1 回の問い合わせで読む。 */
 	private List<Post> complete(long viewerId, List<Row> rows) {
 		if (rows.isEmpty()) {
 			return List.of();
@@ -114,8 +127,10 @@ class PostService {
 			.stream()
 			.collect(Collectors.groupingBy(Image::postId, Collectors.mapping(Image::id, Collectors.toList())));
 		Map<Long, List<Stamp>> pressed = this.stamps.find(viewerId, ids);
+		Map<Long, Long> counts = this.comments.count(ids);
 		return rows.stream()
-			.map(row -> Post.of(row, images.getOrDefault(row.id(), List.of()), pressed.get(row.id())))
+			.map(row -> Post.of(row, images.getOrDefault(row.id(), List.of()), pressed.get(row.id()),
+					counts.getOrDefault(row.id(), 0L)))
 			.toList();
 	}
 
