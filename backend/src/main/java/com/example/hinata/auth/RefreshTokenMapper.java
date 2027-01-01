@@ -1,5 +1,6 @@
 package com.example.hinata.auth;
 
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
@@ -38,5 +39,9 @@ public interface RefreshTokenMapper {
 			returning user_id
 			""")
 	Long revoke(String tokenHash);
+
+	/** 期限が切れた記録だけを、全員の分まとめて消し、件数を返す。期限内の物は、無効でも残す。 */
+	@Delete("delete from refresh_tokens where expires_at <= now()")
+	int deleteExpired();
 
 }
