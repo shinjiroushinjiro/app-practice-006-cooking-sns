@@ -7,6 +7,12 @@
 *.pem
 *.key
 
+# Terraform（自分の IP、作った物の記録、作る予定、取ってきた部品）。.terraform.lock.hcl は載せる
+*.tfvars
+*.tfstate*
+*.tfplan
+.terraform/
+
 # 依存・ビルドの生成物
 node_modules/
 dist/
