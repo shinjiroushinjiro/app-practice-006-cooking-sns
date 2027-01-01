@@ -12,6 +12,7 @@ const env = {
   SPRING_DATASOURCE_URL: 'jdbc:postgresql://127.0.0.1:5432/hinata_e2e',
   DB_USER: 'e2e',
   DB_PASSWORD: process.env.E2E_DB_PASSWORD,
+  APP_DB_PASSWORD: process.env.E2E_APP_DB_PASSWORD,
   TOKEN_KEY: randomBytes(32).toString('base64'),
   PHOTO_DIR: 'build/e2e/uploads',
   LOGGING_FILE_NAME: 'build/e2e/app.log',

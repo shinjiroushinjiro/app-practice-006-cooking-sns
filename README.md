@@ -80,6 +80,8 @@ Docker Desktop・Java 25・Node.js 26 を使います。
 5. `frontend` で、画面を起動します: `npm ci` の後に `npm run dev`
 6. ブラウザーで `http://127.0.0.1:5173` を開き、招待コードで登録します。
 
+2027-01-01 より前に作った DB を使い続ける時は、1 回だけ、`.env` に `APP_DB_PASSWORD`（見本は `.env.example`）を足し、手順 2 の後に `docker compose exec db sh /docker-entrypoint-initdb.d/create-app-user.sh` を動かします。API が使う利用者ができます。投稿などの記録は消えません。
+
 テストは、`backend` で `.\gradlew.bat build`、`frontend` で `npm run e2e`（通しのテスト。DB・API・画面を止めてから）。
 
 ## 注意
