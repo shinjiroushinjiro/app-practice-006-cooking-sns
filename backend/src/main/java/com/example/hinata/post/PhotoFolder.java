@@ -4,14 +4,15 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-/** 写真のファイルの置き場。ファイル名はここで決め、送られてきた名前は使わない。公開の時は S3 に替える。 */
+/** 写真を、パソコンのフォルダーに置く。手元で使う。 */
 @Component
-public class PhotoFolder {
+@ConditionalOnProperty(name = "app.photo-storage", havingValue = "folder")
+class PhotoFolder implements PhotoStorage {
 
 	private final Path directory;
 
@@ -19,20 +20,18 @@ public class PhotoFolder {
 		this.directory = Path.of(directory).toAbsolutePath();
 	}
 
-	public String newName() {
-		return UUID.randomUUID() + ".jpg";
-	}
-
+	@Override
 	public void save(String name, byte[] bytes) throws IOException {
 		Files.createDirectories(this.directory);
 		Files.write(this.directory.resolve(name), bytes);
 	}
 
+	@Override
 	public void delete(String name) throws IOException {
 		Files.deleteIfExists(this.directory.resolve(name));
 	}
 
-	/** ファイルが無い時は null。 */
+	@Override
 	public byte[] read(String name) throws IOException {
 		try {
 			return Files.readAllBytes(this.directory.resolve(name));
