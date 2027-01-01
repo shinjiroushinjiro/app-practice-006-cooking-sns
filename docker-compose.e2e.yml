@@ -11,6 +11,9 @@ services:
       POSTGRES_USER: e2e
       # 動かすたびに、frontend/playwright.config.ts がランダムに作る
       POSTGRES_PASSWORD: ${E2E_DB_PASSWORD:?npm run e2e から動かしてください}
+      APP_DB_PASSWORD: ${E2E_APP_DB_PASSWORD:?npm run e2e から動かしてください}
+    volumes:
+      - ./backend/db/create-app-user.sh:/docker-entrypoint-initdb.d/create-app-user.sh:ro
     ports:
       # いつもの DB が動いている時は、ここで失敗して止まる（取り違えて書き込まないため）
       - "127.0.0.1:5432:5432"

@@ -744,6 +744,7 @@ erDiagram
 ```
 app-practice-006-cooking-sns/
 ├ backend/                    API（Java・Spring Boot）
+│  ├ db/                       API 用の DB の利用者（行の読み書きだけ）を作る手順
 │  └ src/
 │     ├ main/java/…/          auth・post・comment・stamp・pin・view・user・announcement・common
 │     ├ main/resources/db/migration/   表の手順書（Flyway）

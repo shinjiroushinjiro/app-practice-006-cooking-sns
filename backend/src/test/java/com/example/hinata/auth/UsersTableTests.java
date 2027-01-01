@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Map;
 
+import javax.sql.DataSource;
+
 import com.example.hinata.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,8 +22,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class UsersTableTests {
 
+	private final JdbcClient db;
+
+	/** API と同じつなぎ方にする（テストの準備用の JdbcClient では、入れた行が元に戻らない）。 */
 	@Autowired
-	private JdbcClient db;
+	UsersTableTests(DataSource dataSource) {
+		this.db = JdbcClient.create(dataSource);
+	}
 
 	@Test
 	void 登録したばかりの人は先生でも停止中でもなく間違いは0回() {

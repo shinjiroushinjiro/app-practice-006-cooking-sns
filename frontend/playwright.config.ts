@@ -3,6 +3,7 @@ import { defineConfig } from '@playwright/test'
 
 // 使い捨ての DB のパスワード。ファイルに書かず、動かすたびに作る。ここから起動する物は、全部この値を受け取る
 process.env.E2E_DB_PASSWORD ??= randomBytes(16).toString('hex')
+process.env.E2E_APP_DB_PASSWORD ??= randomBytes(16).toString('hex')
 
 /** 通しのテスト（npm run e2e）。先に Docker を起動し、いつもの DB・API・画面は止めておく */
 export default defineConfig({
