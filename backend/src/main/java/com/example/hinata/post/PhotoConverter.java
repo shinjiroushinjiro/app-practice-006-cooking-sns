@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
@@ -32,6 +33,9 @@ public class PhotoConverter {
 
 	/** 縦×横の上限。小さなファイルで大きな縦横を名乗り、メモリーを使い切らせるのを防ぐ。 */
 	private static final long MAX_PIXELS = 40_000_000L;
+
+	/** 長い辺がこの 2 倍以上の写真は、これより小さくならない範囲で縮める。画面から送る写真は 1600 までなので、縮まない。 */
+	private static final int SHRINK_SIDE = 2000;
 
 	private static final float QUALITY = 0.9f;
 
@@ -75,7 +79,11 @@ public class PhotoConverter {
 			if (pixels <= 0 || pixels > MAX_PIXELS) {
 				return null;
 			}
-			BufferedImage image = reader.read(0);
+			// 全部を広げてから縮めると、メモリーが足りなくなる。読む時に、縦も横も step 個に 1 個の画素だけを取る
+			int step = Math.max(1, Math.max(reader.getWidth(0), reader.getHeight(0)) / SHRINK_SIDE);
+			ImageReadParam param = reader.getDefaultReadParam();
+			param.setSourceSubsampling(step, step, 0, 0);
+			BufferedImage image = reader.read(0, param);
 			return warned.get() ? null : image;
 		}
 		catch (IOException | RuntimeException ex) {
