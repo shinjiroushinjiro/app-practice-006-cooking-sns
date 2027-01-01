@@ -2,7 +2,7 @@ package com.example.hinata.user;
 
 import java.io.IOException;
 
-import com.example.hinata.post.PhotoFolder;
+import com.example.hinata.post.PhotoStorage;
 import com.example.hinata.user.IconMapper.Icon;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,11 +16,11 @@ class IconService {
 
 	private final IconMapper icons;
 
-	private final PhotoFolder folder;
+	private final PhotoStorage storage;
 
-	IconService(IconMapper icons, PhotoFolder folder) {
+	IconService(IconMapper icons, PhotoStorage storage) {
 		this.icons = icons;
-		this.folder = folder;
+		this.storage = storage;
 	}
 
 	/**
@@ -28,10 +28,10 @@ class IconService {
 	 * userId には、access token の番号だけを渡す。
 	 */
 	void replace(long userId, byte[] photo) throws IOException {
-		String name = this.folder.newName();
+		String name = this.storage.newName();
 		Icon before;
 		try {
-			this.folder.save(name, photo);
+			this.storage.save(name, photo);
 			before = this.icons.replace(userId, name);
 			if (before == null) {
 				throw new IllegalStateException("替える人がいない");
@@ -39,11 +39,15 @@ class IconService {
 		}
 		catch (IOException | RuntimeException ex) {
 			try {
-				this.folder.delete(name);
+				this.storage.delete(name);
 			}
 			catch (IOException failure) {
-				// 片付けに失敗しても、元の失敗を伝える
+				// 片付けに失敗しても、元の失敗を伝える。だれのアイコンでもない写真が残りうるので、名前を残す
 				ex.addSuppressed(failure);
+				log.atWarn()
+					.addKeyValue("event", "photo_cleanup_failed")
+					.addKeyValue("file", name)
+					.log("保存に失敗したアイコンを片付けられなかった ファイル={}", name);
 			}
 			throw ex;
 		}
@@ -54,7 +58,7 @@ class IconService {
 
 	private void deleteOld(long userId, String name) {
 		try {
-			this.folder.delete(name);
+			this.storage.delete(name);
 		}
 		catch (IOException ex) {
 			// 替えるのは済んでいるので、成功のままにする。例外の文にはフォルダーの場所が入るので、書かない

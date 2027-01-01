@@ -29,7 +29,7 @@ class PostService {
 
 	private final PostMapper posts;
 
-	private final PhotoFolder folder;
+	private final PhotoStorage storage;
 
 	private final StampService stamps;
 
@@ -41,10 +41,10 @@ class PostService {
 
 	private final TransactionTemplate transaction;
 
-	PostService(PostMapper posts, PhotoFolder folder, StampService stamps, CommentService comments, PinMapper pins,
+	PostService(PostMapper posts, PhotoStorage storage, StampService stamps, CommentService comments, PinMapper pins,
 			ViewMapper views, TransactionTemplate transaction) {
 		this.posts = posts;
-		this.folder = folder;
+		this.storage = storage;
 		this.stamps = stamps;
 		this.comments = comments;
 		this.pins = pins;
@@ -60,7 +60,7 @@ class PostService {
 				Row row = this.posts.insert(userId, request.dishName(), request.body());
 				List<Long> imageIds = new ArrayList<>();
 				for (byte[] photo : photos) {
-					String name = this.folder.newName();
+					String name = this.storage.newName();
 					imageIds.add(this.posts.insertImage(row.id(), name, imageIds.size() + 1));
 					// 書いている途中で失敗しても消せるように、書く前に覚える
 					written.add(name);
@@ -92,7 +92,7 @@ class PostService {
 		// ファイルは、行が消えてから消す。逆にすると、失敗した時に写真の出ない投稿が残る
 		for (String name : names) {
 			try {
-				this.folder.delete(name);
+				this.storage.delete(name);
 			}
 			catch (IOException ex) {
 				// 投稿は消えているので、残りを続ける。例外の文にはフォルダーの場所が入るので、書かない
@@ -157,7 +157,7 @@ class PostService {
 
 	private void save(String name, byte[] photo) {
 		try {
-			this.folder.save(name, photo);
+			this.storage.save(name, photo);
 		}
 		catch (IOException ex) {
 			throw new UncheckedIOException(ex);
@@ -166,11 +166,15 @@ class PostService {
 
 	private void delete(String name, RuntimeException cause) {
 		try {
-			this.folder.delete(name);
+			this.storage.delete(name);
 		}
 		catch (IOException ex) {
-			// 片付けに失敗しても、元の失敗を伝える
+			// 片付けに失敗しても、元の失敗を伝える。どの投稿にも付かない写真が残りうるので、名前を残す
 			cause.addSuppressed(ex);
+			log.atWarn()
+				.addKeyValue("event", "photo_cleanup_failed")
+				.addKeyValue("file", name)
+				.log("保存に失敗した写真を片付けられなかった ファイル={}", name);
 		}
 	}
 

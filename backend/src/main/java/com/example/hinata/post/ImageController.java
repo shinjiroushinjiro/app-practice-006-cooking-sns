@@ -14,17 +14,17 @@ class ImageController {
 
 	private final PostMapper posts;
 
-	private final PhotoFolder folder;
+	private final PhotoStorage storage;
 
-	ImageController(PostMapper posts, PhotoFolder folder) {
+	ImageController(PostMapper posts, PhotoStorage storage) {
 		this.posts = posts;
-		this.folder = folder;
+		this.storage = storage;
 	}
 
 	@GetMapping("/api/images/{id}")
 	ResponseEntity<byte[]> image(@PathVariable long id) throws IOException {
 		String name = posts.findImagePath(id);
-		byte[] bytes = (name == null) ? null : folder.read(name);
+		byte[] bytes = (name == null) ? null : storage.read(name);
 		if (bytes == null) {
 			return ResponseEntity.notFound().build();
 		}

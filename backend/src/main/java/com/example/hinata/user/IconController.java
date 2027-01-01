@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.util.List;
 
 import com.example.hinata.post.PhotoConverter;
-import com.example.hinata.post.PhotoFolder;
+import com.example.hinata.post.PhotoStorage;
 import com.example.hinata.user.IconMapper.Icon;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,13 +34,13 @@ public class IconController {
 
 	private final PhotoConverter converter;
 
-	private final PhotoFolder folder;
+	private final PhotoStorage storage;
 
-	IconController(IconMapper icons, IconService service, PhotoConverter converter, PhotoFolder folder) {
+	IconController(IconMapper icons, IconService service, PhotoConverter converter, PhotoStorage storage) {
 		this.icons = icons;
 		this.service = service;
 		this.converter = converter;
-		this.folder = folder;
+		this.storage = storage;
 	}
 
 	/** いない人は 404、選んでいない人とファイルが無い時は 204（画面は、猫の絵を出す）。 */
@@ -50,7 +50,7 @@ public class IconController {
 		if (icon == null) {
 			return ResponseEntity.notFound().build();
 		}
-		byte[] bytes = (icon.path() == null) ? null : this.folder.read(icon.path());
+		byte[] bytes = (icon.path() == null) ? null : this.storage.read(icon.path());
 		if (bytes == null) {
 			return ResponseEntity.noContent().build();
 		}
