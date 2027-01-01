@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { Post, PostChange } from '../api/posts.ts'
+import { sendView } from '../api/views.ts'
 import { dateText, dateTimeText } from '../dateText.ts'
 import { AuthorName } from './AuthorName.tsx'
 import { Button } from './Button.tsx'
@@ -24,8 +25,21 @@ type Props = {
 }
 
 export function PostCard({ post, inSaved, onChanged, onExpired, onOpen, onAuthor, foot }: Props) {
+  const ref = useRef<HTMLElement>(null)
+
+  // ほかの人の投稿が画面に映ったら、見たことを送る。ログインし直した後にも送れるように、見張りは続ける
+  useEffect(() => {
+    const card = ref.current
+    if (post.mine || !card) return
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) sendView(post.id)
+    })
+    observer.observe(card)
+    return () => observer.disconnect()
+  }, [post.id, post.mine])
+
   return (
-    <article className="card" id={`post-${post.id}`}>
+    <article ref={ref} className="card" id={`post-${post.id}`}>
       <div className="card-who">
         <AuthorName author={post} onOpen={onAuthor} />
         <time dateTime={post.createdAt}>{onOpen ? dateText(post.createdAt) : dateTimeText(post.createdAt)}</time>
@@ -34,6 +48,8 @@ export function PostCard({ post, inSaved, onChanged, onExpired, onOpen, onAuthor
       <h2 className="card-dish">{post.dishName}</h2>
       <p className="card-body">{post.body}</p>
       <StampButtons post={post} onChanged={onChanged} onExpired={onExpired} />
+      {/* 0 人の時は、さみしくならないように出さない */}
+      {post.viewCount !== null && post.viewCount > 0 && <p className="card-views">{post.viewCount}人が見ました</p>}
       <PinRow post={post} inSaved={inSaved} onChanged={onChanged} onExpired={onExpired}>
         {onOpen && (
           <Button onClick={onOpen}>

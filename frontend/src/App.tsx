@@ -13,6 +13,7 @@ import { refresh, type RefreshResult } from './api/auth.ts'
 import { forgetIcons } from './api/icons.ts'
 import { setAccessToken } from './api/session.ts'
 import type { Me } from './api/users.ts'
+import { forgetViews } from './api/views.ts'
 import type { Author } from './components/AuthorName.tsx'
 import { forgetLists, removeKept, spreadChange, updateKept } from './components/keptLists.ts'
 import { AnnouncementComposePage } from './pages/AnnouncementComposePage.tsx'
@@ -407,6 +408,7 @@ function App() {
     // 別の人が入り直した時に、前の人の一覧を見せない
     forgetLists()
     forgetIcons()
+    forgetViews()
     setEntered((count) => count + 1)
     setExpired(null)
     setAuth('in')
