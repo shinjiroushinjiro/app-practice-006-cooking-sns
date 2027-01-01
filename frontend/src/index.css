@@ -343,6 +343,11 @@ button.card-author {
   font-weight: 700;
 }
 
+/* 自分の投稿にだけ出す、見た人数 */
+.card-views {
+  margin-top: 8px;
+}
+
 /* 左に「保存する」（4 割）、右に詳細を開くボタン（6 割）。高さは、上のスタンプにそろえる */
 .card-open {
   display: flex;

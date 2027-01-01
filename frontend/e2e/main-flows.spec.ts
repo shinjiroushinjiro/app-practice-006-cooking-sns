@@ -51,14 +51,21 @@ test('招待コードで登録して、ログアウトし、ログインし直�
   await expect(page.getByText('はる（架空）', { exact: true })).toBeVisible()
 })
 
-test('写真を投稿し、別の人が「応援」を押すと、投稿した人にも数が見える', async ({ page, browser }) => {
+test('写真を投稿し、別の人が見て「応援」を押すと、投稿した人にだけ人数が、両方に応援の数が見える', async ({
+  page,
+  browser,
+}) => {
   await register(page, 'なつ（架空）', 'e2enatsu')
   await post(page, '通しのカレー')
+  await expect(card(page, '通しのカレー')).toBeVisible()
+  await expect(page.getByText('人が見ました')).toHaveCount(0)
 
   // 別の人は、ログインが混ざらないように、別のブラウザーの入れ物で開く
   const other = await browser.newContext()
   const otherPage = await other.newPage()
+  const viewed = otherPage.waitForResponse((response) => response.url().endsWith('/view') && response.ok())
   await register(otherPage, 'あき（架空）', 'e2eaki')
+  await viewed
   const seen = card(otherPage, '通しのカレー')
   // 写真は、枠だけでなく、中身が読めたことまで見る
   await expect
@@ -67,14 +74,18 @@ test('写真を投稿し、別の人が「応援」を押すと、投稿した�
   const saved = otherPage.waitForResponse((response) => response.url().includes('/stamps') && response.ok())
   await seen.getByRole('button', { name: '応援 0' }).click()
   await saved
+  await otherPage.reload()
+  await expect(seen).toBeVisible()
+  await expect(otherPage.getByText('人が見ました')).toHaveCount(0)
   await other.close()
 
   await page.reload()
   const cheer = card(page, '通しのカレー').getByRole('button', { name: '応援 1' })
   await expect(cheer).toHaveAttribute('aria-pressed', 'false')
+  await expect(card(page, '通しのカレー').getByText('1人が見ました')).toBeVisible()
 })
 
-test('自分の投稿を消すと、読み直しても出ない', async ({ page }) => {
+test('自分の投稿を消すと、読み直しても出ない',async ({ page }) => {
   await register(page, 'ふゆ（架空）', 'e2efuyu')
   await post(page, '残すスープ')
   await post(page, '失敗したサラダ')

@@ -15,6 +15,7 @@ import com.example.hinata.post.PostMapper.Image;
 import com.example.hinata.post.PostMapper.Row;
 import com.example.hinata.stamp.Stamp;
 import com.example.hinata.stamp.StampService;
+import com.example.hinata.view.ViewMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -36,15 +37,18 @@ class PostService {
 
 	private final PinMapper pins;
 
+	private final ViewMapper views;
+
 	private final TransactionTemplate transaction;
 
 	PostService(PostMapper posts, PhotoFolder folder, StampService stamps, CommentService comments, PinMapper pins,
-			TransactionTemplate transaction) {
+			ViewMapper views, TransactionTemplate transaction) {
 		this.posts = posts;
 		this.folder = folder;
 		this.stamps = stamps;
 		this.comments = comments;
 		this.pins = pins;
+		this.views = views;
 		this.transaction = transaction;
 	}
 
@@ -62,7 +66,7 @@ class PostService {
 					written.add(name);
 					save(name, photo);
 				}
-				return Post.of(row, imageIds, Stamp.none(), 0, false);
+				return Post.of(row, imageIds, Stamp.none(), 0, false, 0);
 			});
 		}
 		catch (RuntimeException ex) {
@@ -132,7 +136,7 @@ class PostService {
 		return complete(viewerId, this.posts.findPinnedBefore(viewerId, before, limit));
 	}
 
-	/** 写真の番号、スタンプ、コメントの件数、見ている人が保存したかを足す。どれも、投稿が何件でも 1 回の問い合わせで読む。 */
+	/** 写真の番号、スタンプ、コメントの件数、見ている人が保存したか、見た人数を足す。どれも、投稿が何件でも 1 回の問い合わせで読む。 */
 	private List<Post> complete(long viewerId, List<Row> rows) {
 		if (rows.isEmpty()) {
 			return List.of();
@@ -144,9 +148,10 @@ class PostService {
 		Map<Long, List<Stamp>> pressed = this.stamps.find(viewerId, ids);
 		Map<Long, Long> counts = this.comments.count(ids);
 		Set<Long> pinned = this.pins.findPinned(viewerId, ids);
+		Map<Long, Long> viewed = this.views.count(ids);
 		return rows.stream()
 			.map(row -> Post.of(row, images.getOrDefault(row.id(), List.of()), pressed.get(row.id()),
-					counts.getOrDefault(row.id(), 0L), pinned.contains(row.id())))
+					counts.getOrDefault(row.id(), 0L), pinned.contains(row.id()), viewed.getOrDefault(row.id(), 0L)))
 			.toList();
 	}
 

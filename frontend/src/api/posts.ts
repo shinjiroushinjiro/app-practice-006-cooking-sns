@@ -17,6 +17,8 @@ export type Post = {
   commentCount: number
   /** 自分が保存しているか */
   pinned: boolean
+  /** 見た人数。自分の投稿の時だけ。ほかの人の投稿では null */
+  viewCount: number | null
 }
 
 /** 投稿の一部を差し替える関数。スタンプと保存を同時に送っていても、ほかの所を古い内容で上書きしないため */
